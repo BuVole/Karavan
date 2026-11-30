@@ -1,4 +1,5 @@
--- 002_views.sql  (GENEROVÁNO scripts/gen_views.py, needitovat ručně)
+-- GENEROVÁNO scripts/gen_views.py, needitovat ručně
+set search_path = public, extensions;
 
 -- Křivka stárnutí dat podle zadání 7.3. NULL = nikdy neověřeno -> 0.
 create or replace function freshness_score(ts timestamptz, now_ts timestamptz default now())

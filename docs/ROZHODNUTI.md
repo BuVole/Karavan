@@ -70,3 +70,19 @@ Bez `VITE_PMTILES_URL` používá frontend rastrové dlaždice tile.openstreetma
 ## 8. Pracovní název
 
 Projekt se v kódu jmenuje `stani` / „Stání“. Značka je otevřená otázka č. 1.
+
+## 9. Stack GitHub + Vercel + Supabase místo vlastního serveru
+
+Aleš chce stejný provoz jako u ukoly-alpha: GitHub, Vercel a Supabase. Zadání 3.3 počítalo s FastAPI nebo Fastify, Redisem a vlastním hostingem.
+
+**Úprava:**
+- API ze zadání 4.2 běží jako funkce v Supabase: `api_search_spots`, `api_spot_detail`, `api_plan_b`, `api_rules`, `api_osm_export`. Kontrakt zůstává stejný.
+- Odpadá samostatný server, jeho hosting i Redis.
+- Import OSM běží jednou týdně v GitHub Actions. Fronta úloh (fotky, e-maily) se ve fázi 1 vyřeší přes Supabase Edge Functions / Storage.
+- Přihlašování a potvrzovací e-maily obstará Supabase Auth. To odpovídá zadání (e-mail + jednorázový kód nebo magic link).
+- Supabase umí region EU (Frankfurt), takže požadavek na EU hosting je splnitelný. Vercel servíruje jen statický web.
+- Porovnání s vozidlem a věta „čím se liší“ v plánu B se skládají v prohlížeči z dat, která API vrátí.
+
+## 10. Plán B nenabízí „jen denní stání“
+
+Zadání 8.3 zakazuje jen místa ve stavu forbidden. Plán B ale slouží k přespání, takže vynechává i `day_only`.

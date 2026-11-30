@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { searchSpots } from "./api";
+import { configured, searchSpots } from "./api";
 import FilterBar from "./components/FilterBar";
 import MapView from "./components/MapView";
 import SpotCard from "./components/SpotCard";
@@ -65,7 +65,7 @@ export default function App() {
   }, []);
 
   const fetchSpots = useCallback(() => {
-    if (!bbox || offline) return;
+    if (!bbox || offline || !configured) return;
     abort.current?.abort();
     const ac = new AbortController();
     abort.current = ac;
@@ -128,6 +128,9 @@ export default function App() {
 
       <FilterBar filters={filters} onChange={setFilters} onVehicle={() => setVehicleOpen(true)} />
 
+      {!configured && (
+        <div className="banner error">Chybí nastavení Supabase. Doplňte VITE_SUPABASE_URL a VITE_SUPABASE_ANON_KEY (viz README).</div>
+      )}
       {offline && <div className="banner offline">Jste offline. Offline balíčky regionů přijdou ve fázi 2.</div>}
       {error && <div className="banner error" onClick={() => setError(null)}>{error}</div>}
       {clamped && !error && <div className="banner info">Výřez je velký, ukazuji místa kolem středu mapy. Přibližte pro celé okolí.</div>}

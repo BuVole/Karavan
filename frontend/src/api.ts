@@ -1,66 +1,68 @@
+import { createClient } from "@supabase/supabase-js";
 import type { Alternative, Filters, SpotDetail, SpotListItem, Vehicle } from "./types";
 
-const BASE = import.meta.env.VITE_API_URL ?? "";
+const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
-function vehicleParams(p: URLSearchParams, v: Vehicle | null) {
-  if (!v) return;
-  p.set("veh_type", v.type);
-  if (v.length) p.set("veh_length", String(v.length));
-  if (v.type === "car_trailer" && v.trailer_length) p.set("trailer_length", String(v.trailer_length));
-  if (v.height) p.set("veh_height", String(v.height));
-  if (v.width) p.set("veh_width", String(v.width));
-  if (v.weight) p.set("veh_weight", String(v.weight));
-}
+export const configured = Boolean(url && key);
 
-async function get<T>(path: string, p: URLSearchParams, signal?: AbortSignal): Promise<T> {
-  const r = await fetch(`${BASE}${path}?${p}`, { signal });
-  if (!r.ok) {
-    let msg = `Chyba ${r.status}`;
-    try {
-      const body = await r.json();
-      if (typeof body.detail === "string") msg = body.detail;
-    } catch {
-      /* ignore */
-    }
-    throw new Error(msg);
+// Veřejný (publishable / anon) klíč smí být v prohlížeči: k tabulkám nepustí, jen k funkcím api_*.
+export const supabase = configured ? createClient(url!, key!) : null;
+
+async function rpc<T>(fn: string, params: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
+  if (!supabase) throw new Error("Chybí nastavení Supabase (VITE_SUPABASE_URL a VITE_SUPABASE_ANON_KEY).");
+  let q = supabase.rpc(fn, params);
+  if (signal) q = q.abortSignal(signal);
+  const { data, error } = await q;
+  if (error) {
+    const e = new Error(error.message || "Chyba serveru");
+    if (error.message?.includes("AbortError")) e.name = "AbortError";
+    throw e;
   }
-  return r.json();
+  return data as T;
 }
 
-export function searchSpots(
-  bbox: [number, number, number, number],
-  f: Filters,
-  signal?: AbortSignal,
-) {
-  const p = new URLSearchParams();
-  p.set("bbox", bbox.map((n) => n.toFixed(5)).join(","));
-  if (f.services.length) p.set("services", f.services.join(","));
-  p.set("legality", f.legality);
-  if (f.showForbidden) p.set("show_forbidden", "true");
-  if (f.strictFit) p.set("fit", "strict");
-  vehicleParams(p, f.vehicle);
-  p.set("limit", "500");
-  return get<{ items: SpotListItem[]; has_more: boolean }>("/v1/spots", p, signal);
+function vehicleParam(v: Vehicle | null) {
+  if (!v) return null;
+  return {
+    type: v.type,
+    length: v.length,
+    trailer_length: v.type === "car_trailer" ? v.trailer_length : undefined,
+    height: v.height,
+    width: v.width,
+    weight: v.weight,
+  };
 }
 
-export function nearSpots(lat: number, lon: number, radiusKm: number, f: Filters, signal?: AbortSignal) {
-  const p = new URLSearchParams({ lat: String(lat), lon: String(lon), radius_km: String(radiusKm) });
-  if (f.services.length) p.set("services", f.services.join(","));
-  p.set("legality", f.legality);
-  if (f.strictFit) p.set("fit", "strict");
-  vehicleParams(p, f.vehicle);
-  return get<{ items: SpotListItem[] }>("/v1/spots", p, signal);
+function common(f: Filters) {
+  return {
+    p_services: f.services,
+    p_legality: f.legality,
+    p_show_forbidden: f.showForbidden,
+    p_fit: f.strictFit ? "strict" : "soft",
+    p_vehicle: vehicleParam(f.vehicle),
+  };
 }
 
-export function spotDetail(id: string, v: Vehicle | null) {
-  const p = new URLSearchParams();
-  vehicleParams(p, v);
-  return get<SpotDetail>(`/v1/spots/${id}`, p);
+export function searchSpots(bbox: [number, number, number, number], f: Filters, signal?: AbortSignal) {
+  return rpc<{ items: SpotListItem[]; has_more: boolean }>(
+    "api_search_spots",
+    { p_bbox: bbox, ...common(f), p_limit: 500 },
+    signal,
+  );
+}
+
+export async function spotDetail(id: string): Promise<SpotDetail> {
+  const d = await rpc<SpotDetail & { redirect_to?: string }>("api_spot_detail", { p_id: id });
+  // po sloučení duplicit (7.2) následujeme přesměrování
+  return d.redirect_to ? spotDetail(d.redirect_to) : d;
 }
 
 export function planB(id: string, f: Filters, radiusKm: number) {
-  const p = new URLSearchParams({ radius_km: String(radiusKm) });
-  if (f.services.length) p.set("services", f.services.join(","));
-  vehicleParams(p, f.vehicle);
-  return get<{ items: Alternative[]; message: string | null }>(`/v1/spots/${id}/alternatives`, p);
+  return rpc<{ origin: SpotListItem; items: Alternative[]; message: string | null }>("api_plan_b", {
+    p_id: id,
+    p_radius_km: radiusKm,
+    p_services: f.services,
+    p_vehicle: vehicleParam(f.vehicle),
+  });
 }

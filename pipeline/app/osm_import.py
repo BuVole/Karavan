@@ -1,7 +1,7 @@
 """Import OSM kandidátů do vrstvy osm.* (zadání 7.1) a návrhy duplicit (7.2).
 
 Zdroj je Overpass JSON (`out center tags meta`). Běží na serveru podle plánu.
-Nikdy neimportujte z Park4night, Campercontact apod. (zadání 5.1).
+Nikdy neimportujte z cizích komerčních databází stání (zadání 5.1).
 
   python -m app.osm_import --region cz --overpass-file data.json
   python -m app.osm_import --region cz --overpass-url https://overpass-api.de/api/interpreter --query ../importer/overpass_cz.ql
@@ -35,6 +35,7 @@ def _point(el: dict) -> tuple[float, float] | None:
 
 
 async def import_elements(conn: asyncpg.Connection, elements: list[dict], region: str, demo: bool = False) -> dict:
+    await conn.execute("set search_path = public, extensions")
     stats = {"seen": 0, "skipped": 0, "new_spots": 0, "updated": 0, "gone": 0, "archived_spots": 0}
     run_id = await conn.fetchval(
         "insert into import_runs(source, region) values ('osm', $1) returning id", region
@@ -206,8 +207,10 @@ async def main() -> None:
     ap.add_argument("--demo", action="store_true", help="označit spoty jako demo (vývojová data)")
     a = ap.parse_args()
     elements = load_overpass(a.overpass_file, a.overpass_url, a.query)
-    conn = await asyncpg.connect(settings.database_url)
+    # statement_cache_size=0: kompatibilní se Supabase poolerem (PgBouncer)
+    conn = await asyncpg.connect(settings.database_url, statement_cache_size=0)
     try:
+        await conn.execute("set search_path = public, extensions")
         async with conn.transaction():
             stats = await import_elements(conn, elements, a.region, demo=a.demo)
     finally:

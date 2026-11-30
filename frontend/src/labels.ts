@@ -1,4 +1,4 @@
-import type { LegalityDisplay, ServiceKey, Svc } from "./types";
+import type { LegalityDisplay, ServiceKey, SpotDetail, SpotListItem, Svc, Vehicle } from "./types";
 
 // Štítky a barvy legality (zadání 6.7) + 5. stav „podle OSM, neověřeno“ (ROZHODNUTI.md bod 3)
 export const LEGALITY: Record<LegalityDisplay, { label: string; color: string; stroke: string }> = {
@@ -76,4 +76,51 @@ export function freshnessHint(score: number, verifiedAt: string | null): string 
   if (score >= 80) return "ověřeno nedávno";
   if (score < 50) return "ověření je starší, berte s rezervou";
   return null;
+}
+
+const cs = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",");
+
+export function needLength(v: Vehicle): number | undefined {
+  if (v.type === "car_trailer" && v.length && v.trailer_length) return v.length + v.trailer_length;
+  return v.length;
+}
+
+/** Porovnání vozidla s limity místa (zadání 8.2). */
+export function vehicleCheck(d: SpotDetail, v: Vehicle | null): { text: string; tone: "good" | "bad" | "unk" }[] {
+  if (!v) return [];
+  const out: { text: string; tone: "good" | "bad" | "unk" }[] = [];
+  const who = v.type === "car_trailer" ? "vaše souprava" : "váš vůz";
+  const rows: [string, number | undefined, number | null, string][] = [
+    ["Délka", needLength(v), d.max_length_m, "m"],
+    ["Výška", v.height, d.max_height_m, "m"],
+    ["Šířka", v.width, d.max_width_m, "m"],
+    ["Hmotnost", v.weight, d.max_weight_t, "t"],
+  ];
+  for (const [label, val, lim, unit] of rows) {
+    if (val == null) continue;
+    if (lim == null) out.push({ text: `${label}: limit neznámý.`, tone: "unk" });
+    else if (val > lim)
+      out.push({ text: `${label}: ${who} ${cs(val)} ${unit}, limit ${cs(lim)} ${unit}, pravděpodobně se nevejde.`, tone: "bad" });
+    else out.push({ text: `${label}: ${who} ${cs(val)} ${unit}, limit ${cs(lim)} ${unit}, vejde se.`, tone: "good" });
+  }
+  if (v.type === "car_trailer" && d.allows_caravan === "no") out.push({ text: "Karavan za autem zde není povolen.", tone: "bad" });
+  if (v.type === "car_trailer" && d.allows_caravan === "unknown") out.push({ text: "Není známo, zda je povolen karavan za autem.", tone: "unk" });
+  if ((v.type === "motorhome" || v.type === "van") && d.allows_motorhome === "no")
+    out.push({ text: "Obytné vozy zde nejsou povolené.", tone: "bad" });
+  return out;
+}
+
+const ok = (s: Svc) => s === "yes" || s === "customers_only";
+
+/** Jedna věta, čím se alternativa liší (plán B, 8.3). */
+export function difference(origin: SpotListItem, alt: SpotListItem): string {
+  const plus = SERVICE_COLS.filter(([k]) => ok(alt[k]) && !ok(origin[k])).map(([, l]) => l.toLowerCase());
+  const minus = SERVICE_COLS.filter(([k]) => ok(origin[k]) && !ok(alt[k])).map(([, l]) => l.toLowerCase());
+  const parts: string[] = [];
+  if (plus.length) parts.push("navíc " + plus.join(", "));
+  if (minus.length) parts.push("chybí " + minus.join(", "));
+  if (alt.full_reports) parts.push("dnes hlášeno plno");
+  parts.push(verifiedText(alt.legality_verified_at ?? alt.freshness_at, alt.legality_display));
+  const s = parts.join("; ");
+  return s[0].toUpperCase() + s.slice(1) + ".";
 }

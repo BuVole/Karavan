@@ -1,12 +1,15 @@
 -- DEMO data vlastní vrstvy (app.*) pro vývoj. Nejsou to skutečná hlášení.
-insert into users (email, display_name, role) values
-  ('demo-moderator@example.invalid', 'Demo moderátor', 'moderator'),
-  ('demo-user@example.invalid', 'Demo karavanista', 'user')
+-- Jen lokálně (náhrada auth.users ze supabase/local_stub.sql). Profil založí trigger.
+insert into auth.users (id, email) values
+  ('00000000-0000-4000-8000-000000000001', 'demo-moderator@example.invalid'),
+  ('00000000-0000-4000-8000-000000000002', 'demo-user@example.invalid')
 on conflict do nothing;
+update profiles set display_name = 'Demo moderátor', role = 'moderator' where id = '00000000-0000-4000-8000-000000000001';
+update profiles set display_name = 'Demo karavanista' where id = '00000000-0000-4000-8000-000000000002';
 
 -- Redakce ověřila DEMO Stání 0 na místě (značka) -> plná zelená, čerstvé
 with s as (select id from spot_effective where name = 'DEMO Stání 0'),
-     m as (select id from users where email = 'demo-moderator@example.invalid'),
+     m as (select '00000000-0000-4000-8000-000000000001'::uuid as id),
      old as (update app.spot_legality set is_current = false where spot_id = (select id from s) and is_current returning 1)
 insert into app.spot_legality (spot_id, status, basis, note, verified_at, verified_by)
 select s.id, 'overnight_allowed', 'official_sign', 'Řád stání vyvěšen u vjezdu (demo)', now() - interval '5 days', m.id
@@ -14,7 +17,7 @@ from s, m where (select count(*) from old) >= 0;
 
 -- Obec zakázala nocování na DEMO Parkoviště obytné vozy 4 -> zakázáno, ve výchozím filtru skryté
 with s as (select id from spot_effective where name = 'DEMO Parkoviště obytné vozy 4'),
-     m as (select id from users where email = 'demo-moderator@example.invalid'),
+     m as (select '00000000-0000-4000-8000-000000000001'::uuid as id),
      old as (update app.spot_legality set is_current = false where spot_id = (select id from s) and is_current returning 1)
 insert into app.spot_legality (spot_id, status, basis, note, verified_at, verified_by)
 select s.id, 'forbidden', 'municipal_list', 'Vyhláška obce, zákaz nocování (demo)', now() - interval '20 days', m.id
@@ -22,12 +25,12 @@ from s, m where (select count(*) from old) >= 0;
 
 -- Ověření a recenze
 insert into app.verifications (spot_id, user_id, visited_on, outcome, comment, moderation_status, created_at)
-select id, (select id from users where email='demo-user@example.invalid'), current_date - 40, 'confirmed_overnight',
+select id, '00000000-0000-4000-8000-000000000002'::uuid, current_date - 40, 'confirmed_overnight',
        'Stáli jsme dvě noci, klid (demo)', 'approved', now() - interval '40 days'
 from spot_effective where name = 'DEMO Kemp 1';
 
 insert into app.reviews (spot_id, user_id, rating, body, visited_on, created_at)
-select id, (select id from users where email='demo-user@example.invalid'), 4,
+select id, '00000000-0000-4000-8000-000000000002'::uuid, 4,
        'Voda funguje, výlevka čistá. Na 10 m soupravu tak akorát. (demo)', current_date - 5, now() - interval '5 days'
 from spot_effective where name = 'DEMO Stání 0';
 

@@ -43,13 +43,12 @@ export interface SpotDetail extends SpotListItem {
   occupancy_24h: { state: string; n: number; last_at: string }[];
   safety_12m: { type: string; n: number; last_on: string | null }[];
   reviews: { id: string; rating: number; body: string | null; visited_on: string | null; created_at: string; author: string }[];
-  vehicle_check: string[];
   rules: { title: string; body_md: string; updated_at: string; disclaimer: string } | null;
   disclaimer: string;
 }
 
 export interface Alternative extends SpotListItem {
-  difference: string;
+  services_match: number;
 }
 
 export interface Vehicle {

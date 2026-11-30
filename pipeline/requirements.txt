@@ -1,0 +1,4 @@
+asyncpg>=0.29
+# testy
+pytest>=8
+psycopg[binary]>=3.2

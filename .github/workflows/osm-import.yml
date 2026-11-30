@@ -1,0 +1,35 @@
+name: Import OSM do Supabase
+# Týdenní import kandidátů stání z OpenStreetMap (zadání 7.1). Běží na serveru (GitHub), nikdy z klienta.
+# Potřebuje secret SUPABASE_DB_URL = connection string „Session pooler“ ze Supabase
+# (Project Settings > Database > Connection string > Session pooler, port 5432).
+
+on:
+  schedule:
+    - cron: "17 2 * * 1"     # pondělí 02:17 UTC
+  workflow_dispatch:
+    inputs:
+      region:
+        description: "Region (zatím jen cz)"
+        default: cz
+
+concurrency: osm-import
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r pipeline/requirements.txt
+      - name: Stáhnout kandidáty z Overpass
+        run: |
+          curl -sf --retry 3 --retry-delay 30 -A "stani-import (GitHub Actions)" \
+            --data-urlencode "data@importer/overpass_cz.ql" \
+            https://overpass-api.de/api/interpreter -o cz.json
+          python -c "import json; print(len(json.load(open('cz.json'))['elements']), 'prvků')"
+      - name: Import do databáze
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: cd pipeline && python -m app.osm_import --region ${{ inputs.region || 'cz' }} --overpass-file ../cz.json

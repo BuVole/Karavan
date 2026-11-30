@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { planB, spotDetail } from "../api";
-import { FEE, KIND, LEGALITY, SERVICE_COLS, SOURCE, SVC_LABEL, freshnessHint, km, verifiedText } from "../labels";
-import type { Alternative, Filters, SpotDetail as Detail } from "../types";
+import { FEE, KIND, LEGALITY, SERVICE_COLS, SOURCE, SVC_LABEL, difference, freshnessHint, km, vehicleCheck, verifiedText } from "../labels";
+import type { Alternative, Filters, SpotDetail as Detail, SpotListItem } from "../types";
 import LegalityBadge from "./LegalityBadge";
 
 const SAFETY: Record<string, string> = {
@@ -26,19 +26,19 @@ interface Props {
 export default function SpotDetail({ id, filters, offline, onClose, onPick }: Props) {
   const [d, setD] = useState<Detail | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [alts, setAlts] = useState<{ items: Alternative[]; message: string | null } | null>(null);
+  const [alts, setAlts] = useState<{ origin: SpotListItem | null; items: Alternative[]; message: string | null } | null>(null);
   const [radius, setRadius] = useState(25);
 
   useEffect(() => {
     setD(null);
     setAlts(null);
     setErr(null);
-    spotDetail(id, filters.vehicle).then(setD, (e) => setErr(e.message));
-  }, [id, filters.vehicle]);
+    spotDetail(id).then(setD, (e) => setErr(e.message));
+  }, [id]);
 
   const openPlanB = (r = radius) => {
     setRadius(r);
-    planB(id, filters, r).then(setAlts, (e) => setAlts({ items: [], message: e.message }));
+    planB(id, filters, r).then(setAlts, (e) => setAlts({ origin: null, items: [], message: e.message }));
   };
 
   if (err) return <Shell onClose={onClose}><p className="error">{err}</p></Shell>;
@@ -53,6 +53,7 @@ export default function SpotDetail({ id, filters, offline, onClose, onPick }: Pr
   ] as const;
   const src = (f: string) => (d.field_sources[f] ? SOURCE[d.field_sources[f]!] : null);
   const full = d.occupancy_24h.find((o) => o.state === "full");
+  const checks = vehicleCheck(d, filters.vehicle);
 
   return (
     <Shell onClose={onClose} title={d.name ?? KIND[d.spot_kind]}>
@@ -99,7 +100,7 @@ export default function SpotDetail({ id, filters, offline, onClose, onPick }: Pr
             <button key={a.id} className="alt" onClick={() => onPick(a)}>
               <span><strong>{a.name ?? KIND[a.spot_kind]}</strong> · {km(a.distance_m)}</span>
               <LegalityBadge legality={a.legality_display} verifiedAt={a.legality_verified_at} compact />
-              <span className="muted">{a.difference}</span>
+              {alts.origin && <span className="muted">{difference(alts.origin, a)}</span>}
             </button>
           ))}
           {alts.message && <p className="muted">{alts.message}</p>}
@@ -124,12 +125,10 @@ export default function SpotDetail({ id, filters, offline, onClose, onPick }: Pr
           ))}
           {d.maxstay_hours && <li>Max. pobyt: <b>{d.maxstay_hours} h</b></li>}
         </ul>
-        {d.vehicle_check.length > 0 && (
+        {checks.length > 0 && (
           <ul className="vehcheck">
-            {d.vehicle_check.map((m) => (
-              <li key={m} className={m.includes("nevejde") || m.includes("není povolen") ? "bad" : m.includes("neznám") || m.includes("Není známo") ? "unk" : "good"}>
-                {m}
-              </li>
+            {checks.map((c) => (
+              <li key={c.text} className={c.tone}>{c.text}</li>
             ))}
           </ul>
         )}

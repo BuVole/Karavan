@@ -1,5 +1,5 @@
--- 001_init.sql
 -- Základní schéma podle zadání v1.0, kapitola 6, s opravami z docs/ROZHODNUTI.md.
+-- Cíl: Supabase (PostgreSQL 15+ / PostGIS). Uživatelé a přihlášení = Supabase Auth (auth.users).
 --
 -- Vrstvy dat (kapitola 5.4):
 --   osm.*      data převzatá z OpenStreetMap (ODbL 1.0), lze exportovat pod ODbL
@@ -11,10 +11,11 @@
 -- a skládají se za běhu v pohledu spot_effective (002_views.sql). Tak nevzniká
 -- nerozdělitelná směs OSM a partnerských dat.
 
-create extension if not exists postgis;
-create extension if not exists pg_trgm;
-create extension if not exists unaccent;
-create extension if not exists citext;
+create schema if not exists extensions;
+create extension if not exists postgis with schema extensions;
+create extension if not exists pg_trgm with schema extensions;
+create extension if not exists unaccent with schema extensions;
+set search_path = public, extensions;
 
 create schema if not exists osm;
 create schema if not exists partner;
@@ -36,9 +37,9 @@ create type occupancy     as enum ('full','some_free','empty','unknown_pass_by')
 create type moderation_status as enum ('pending','approved','rejected');
 
 -- ---------------------------------------------------------------- uživatelé
-create table users (
-  id                 uuid primary key default gen_random_uuid(),
-  email              citext unique not null,
+-- Profil k účtu ze Supabase Auth. E-mail a přihlášení drží auth.users (potvrzovací e-maily posílá Supabase).
+create table profiles (
+  id                 uuid primary key references auth.users(id) on delete cascade,
   display_name       text,
   role               user_role not null default 'user',
   locale             text not null default 'cs',
@@ -54,7 +55,7 @@ create table users (
 
 create table vehicles (
   id                 uuid primary key default gen_random_uuid(),
-  user_id            uuid not null references users(id) on delete cascade,
+  user_id            uuid not null references profiles(id) on delete cascade,
   type               vehicle_type not null,
   length_m           numeric(4,2),
   trailer_length_m   numeric(4,2),
@@ -175,7 +176,7 @@ create index partner_listings_spot_idx on partner.listings(spot_id);
 create table app.spot_overlay (
   like attr_template including defaults,
   spot_id      uuid primary key references spots(id) on delete cascade,
-  set_by       uuid references users(id),
+  set_by       uuid references profiles(id),
   updated_at   timestamptz not null default now()
 );
 
@@ -186,7 +187,7 @@ create table app.spot_field_provenance (
   source_id   uuid references spot_sources(id),
   value_json  jsonb,
   set_at      timestamptz not null default now(),
-  set_by      uuid references users(id)
+  set_by      uuid references profiles(id)
 );
 create index spot_field_prov_idx on app.spot_field_provenance(spot_id, field_name, set_at desc);
 
@@ -199,7 +200,7 @@ create table app.spot_legality (
   valid_from  date,
   valid_to    date,
   verified_at timestamptz,          -- NULL = neověřeno na místě
-  verified_by uuid references users(id),
+  verified_by uuid references profiles(id),
   verified_by_system boolean not null default false,
   is_current  boolean not null default true,
   created_at  timestamptz not null default now()
@@ -209,7 +210,7 @@ create unique index spot_legality_one_current on app.spot_legality(spot_id) wher
 create table app.verifications (
   id          uuid primary key default gen_random_uuid(),
   spot_id     uuid not null references spots(id) on delete cascade,
-  user_id     uuid references users(id),
+  user_id     uuid references profiles(id),
   visited_on  date not null,
   outcome     text not null check (outcome in ('confirmed_overnight','confirmed_day_only','now_forbidden','closed','ok_services','services_broken','other')),
   comment     text,
@@ -221,7 +222,7 @@ create index verifications_spot_idx on app.verifications(spot_id, created_at des
 create table app.reviews (
   id          uuid primary key default gen_random_uuid(),
   spot_id     uuid not null references spots(id) on delete cascade,
-  user_id     uuid references users(id) on delete set null,   -- po výmazu účtu „smazaný uživatel“
+  user_id     uuid references profiles(id) on delete set null,   -- po výmazu účtu „smazaný uživatel“
   rating      smallint not null check (rating between 1 and 5),
   body        text,
   visited_on  date,
@@ -235,7 +236,7 @@ create index reviews_spot_idx on app.reviews(spot_id, created_at desc);
 create table app.photos (
   id            uuid primary key default gen_random_uuid(),
   spot_id       uuid not null references spots(id) on delete cascade,
-  user_id       uuid references users(id) on delete set null,
+  user_id       uuid references profiles(id) on delete set null,
   storage_key   text not null,          -- ošetřená veřejná verze
   original_key  text,                   -- jen pro moderaci, mazat po 30 dnech
   width int, height int,
@@ -254,7 +255,7 @@ create table app.photos (
 create table app.reports (
   id          uuid primary key default gen_random_uuid(),
   spot_id     uuid references spots(id) on delete cascade,
-  user_id     uuid references users(id) on delete set null,
+  user_id     uuid references profiles(id) on delete set null,
   type        text not null check (type in ('wrong_location','closed','forbidden','fake','owner_complaint','photo_privacy','abuse','other')),
   body        text,
   reporter_contact text,               -- povinné u owner_complaint
@@ -267,7 +268,7 @@ create table app.reports (
 create table app.safety_reports (
   id           uuid primary key default gen_random_uuid(),
   spot_id      uuid not null references spots(id) on delete cascade,
-  user_id      uuid references users(id) on delete set null,
+  user_id      uuid references profiles(id) on delete set null,
   type         text not null check (type in ('theft','attempted_theft','police_visit','felt_unsafe','felt_safe','harassment','other')),
   happened_on  date,
   body         text,
@@ -279,7 +280,7 @@ create index safety_spot_idx on app.safety_reports(spot_id, created_at desc);
 create table app.occupancy_reports (
   id          uuid primary key default gen_random_uuid(),
   spot_id     uuid not null references spots(id) on delete cascade,
-  user_id     uuid references users(id) on delete set null,
+  user_id     uuid references profiles(id) on delete set null,
   state       occupancy not null,
   created_at  timestamptz not null default now(),
   expires_at  timestamptz not null      -- výchozí +24 h, kempy +12 h
@@ -315,14 +316,14 @@ create table moderation_queue (
   object_id   uuid not null,
   reason      text not null,
   priority    smallint not null default 3,
-  assigned_to uuid references users(id),
+  assigned_to uuid references profiles(id),
   status      text not null default 'open' check (status in ('open','in_progress','done')),
   created_at  timestamptz not null default now()
 );
 
 create table audit_log (
   id          bigserial primary key,
-  actor       uuid references users(id),
+  actor       uuid references profiles(id),
   actor_system text,
   action      text not null,
   object_type text not null,

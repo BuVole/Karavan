@@ -1,3 +1,4 @@
+# Jen lokální vývoj a testy. V provozu je databáze na Supabase.
 services:
   db:
     image: postgis/postgis:16-3.4
@@ -11,11 +12,6 @@ services:
       test: ["CMD-SHELL", "pg_isready -U stani"]
       interval: 3s
       retries: 20
-
-  redis:
-    # Fronta úloh (import OSM, fotky, e-maily) – použije se od fáze 1
-    image: redis:7
-    ports: ["6379:6379"]
 
 volumes:
   dbdata:

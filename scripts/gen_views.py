@@ -1,4 +1,4 @@
-"""Generuje db/migrations/002_views.sql.
+"""Generuje supabase/migrations/20261130000002_views.sql.
 
 Pohled spot_effective skládá atributy za běhu z vrstev v pořadí přednosti:
   app.spot_overlay (redakce / moderované úpravy)  >  partner.listings (jen zapnutí partneři)  >  osm.objects
@@ -29,7 +29,8 @@ def col(name: str, unknown: str | None) -> str:
 
 cols = [col(c, None) for c in TXT + NUM] + [col(c, u) for c, u in ENUM.items()]
 
-sql = f"""-- 002_views.sql  (GENEROVÁNO scripts/gen_views.py, needitovat ručně)
+sql = f"""-- GENEROVÁNO scripts/gen_views.py, needitovat ručně
+set search_path = public, extensions;
 
 -- Křivka stárnutí dat podle zadání 7.3. NULL = nikdy neověřeno -> 0.
 create or replace function freshness_score(ts timestamptz, now_ts timestamptz default now())
@@ -97,6 +98,6 @@ create or replace function svc_ok(v svc) returns boolean language sql immutable 
 $$;
 """
 
-out = Path(__file__).resolve().parent.parent / "db" / "migrations" / "002_views.sql"
+out = Path(__file__).resolve().parent.parent / "supabase" / "migrations" / "20261130000002_views.sql"
 out.write_text(sql)
 print(f"zapsáno {out}")
