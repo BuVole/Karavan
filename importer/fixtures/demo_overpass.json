@@ -1,0 +1,387 @@
+{
+ "version": 0.6,
+ "generator": "demo fixture – NOT REAL DATA",
+ "elements": [
+  {
+   "type": "node",
+   "id": 900000001,
+   "tags": {
+    "tourism": "caravan_site",
+    "name": "DEMO Stání 0",
+    "fee": "yes",
+    "power_supply": "yes",
+    "drinking_water": "yes",
+    "sanitary_dump_station": "yes",
+    "toilets": "yes",
+    "shower": "yes",
+    "maxlength": "10",
+    "caravans": "yes"
+   },
+   "version": 1,
+   "timestamp": "2026-10-01T10:00:00Z",
+   "lat": 48.76191638241658,
+   "lon": 14.020679339139603
+  },
+  {
+   "type": "way",
+   "id": 900000002,
+   "tags": {
+    "tourism": "camp_site",
+    "name": "DEMO Kemp 1",
+    "caravans": "yes",
+    "motorhome": "yes",
+    "toilets": "yes",
+    "shower": "customers",
+    "washing_machine": "yes",
+    "power_supply": "cee_blue"
+   },
+   "version": 1,
+   "timestamp": "2026-10-01T10:00:00Z",
+   "center": {
+    "lat": 48.92546723651993,
+    "lon": 13.957949029334035
+   }
+  },
+  {
+   "type": "node",
+   "id": 900000003,
+   "tags": {
+    "tourism": "camp_site",
+    "name": "DEMO Tábořiště 2",
+    "tents": "yes",
+    "caravans": "no",
+    "toilets": "yes"
+   },
+   "version": 1,
+   "timestamp": "2026-10-01T10:00:00Z",
+   "lat": 48.867941002153344,
+   "lon": 14.192551133530069
+  },
+  {
+   "type": "node",
+   "id": 900000004,
+   "tags": {
+    "amenity": "sanitary_dump_station",
+    "name": "DEMO Výlevka 3",
+    "water_point": "yes",
+    "fee": "no"
+   },
+   "version": 1,
+   "timestamp": "2026-10-01T10:00:00Z",
+   "lat": 48.628999462387355,
+   "lon": 14.305948586551537
+  },
+  {
+   "type": "way",
+   "id": 900000005,
+   "tags": {
+    "amenity": "parking",
+    "name": "DEMO Parkoviště obytné vozy 4",
+    "motorhome": "designated",
+    "overnight": "yes",
+    "maxstay": "24 hours",
+    "maxheight": "3.2",
+    "maxlength": "8",
+    "fee": "no"
+   },
+   "version": 1,
+   "timestamp": "2026-10-01T10:00:00Z",
+   "center": {
+    "lat": 48.61874782922099,
+    "lon": 14.24691654692991
+   }
+  },
+  {
+   "type": "node",
+   "id": 900000006,
+   "tags": {
+    "amenity": "parking",
+    "name": "DEMO Parkoviště jen přes den 5",
+    "motorhome": "yes",
+    "overnight": "no",
+    "fee": "yes"
+   },
+   "version": 1,
+   "timestamp": "2026-10-01T10:00:00Z",
+   "lat": 48.63492771178731,
+   "lon": 13.972570410675093
+  },
+  {
+   "type": "node",
+   "id": 900000007,
+   "tags": {
+    "tourism": "caravan_site",
+    "name": "DEMO Stání 6",
+    "fee": "yes",
+    "power_supply": "yes",
+    "drinking_water": "yes",
+    "sanitary_dump_station": "yes",
+    "toilets": "yes",
+    "shower": "yes",
+    "maxlength": "10",
+    "caravans": "yes"
+   },
+   "version": 1,
+   "timestamp": "2026-10-01T10:00:00Z",
+   "lat": 48.81225959457126,
+   "lon": 14.561481699737632
+  },
+  {
+   "type": "way",
+   "id": 900000008,
+   "tags": {
+    "tourism": "camp_site",
+    "name": "DEMO Kemp 7",
+    "caravans": "yes",
+    "motorhome": "yes",
+    "toilets": "yes",
+    "shower": "customers",
+    "washing_machine": "yes",
+    "power_supply": "cee_blue"
+   },
+   "version": 1,
+   "timestamp": "2026-10-01T10:00:00Z",
+   "center": {
+    "lat": 48.66190098057483,
+    "lon": 14.078591171685613
+   }
+  },
+  {
+   "type": "node",
+   "id": 900000009,
+   "tags": {
+    "tourism": "camp_site",
+    "name": "DEMO Tábořiště 8",
+    "tents": "yes",
+    "caravans": "no",
+    "toilets": "yes"
+   },
+   "version": 1,
+   "timestamp": "2026-10-01T10:00:00Z",
+   "lat": 48.913716611202794,
+   "lon": 14.658167153965605
+  },
+  {
+   "type": "node",
+   "id": 900000010,
+   "tags": {
+    "amenity": "sanitary_dump_station",
+    "name": "DEMO Výlevka 9",
+    "water_point": "yes",
+    "fee": "no"
+   },
+   "version": 1,
+   "timestamp": "2026-10-01T10:00:00Z",
+   "lat": 48.88855147430875,
+   "lon": 14.217344379720625
+  },
+  {
+   "type": "way",
+   "id": 900000011,
+   "tags": {
+    "amenity": "parking",
+    "name": "DEMO Parkoviště obytné vozy 10",
+    "motorhome": "designated",
+    "overnight": "yes",
+    "maxstay": "24 hours",
+    "maxheight": "3.2",
+    "maxlength": "8",
+    "fee": "no"
+   },
+   "version": 1,
+   "timestamp": "2026-10-01T10:00:00Z",
+   "center": {
+    "lat": 49.088127552796465,
+    "lon": 13.937266144494206
+   }
+  },
+  {
+   "type": "node",
+   "id": 900000012,
+   "tags": {
+    "amenity": "parking",
+    "name": "DEMO Parkoviště jen přes den 11",
+    "motorhome": "yes",
+    "overnight": "no",
+    "fee": "yes"
+   },
+   "version": 1,
+   "timestamp": "2026-10-01T10:00:00Z",
+   "lat": 49.02923422952434,
+   "lon": 14.131687429065341
+  },
+  {
+   "type": "node",
+   "id": 900000013,
+   "tags": {
+    "tourism": "caravan_site",
+    "name": "DEMO Stání 12",
+    "fee": "yes",
+    "power_supply": "yes",
+    "drinking_water": "yes",
+    "sanitary_dump_station": "yes",
+    "toilets": "yes",
+    "shower": "yes",
+    "maxlength": "10",
+    "caravans": "yes"
+   },
+   "version": 1,
+   "timestamp": "2026-10-01T10:00:00Z",
+   "lat": 48.67212754167872,
+   "lon": 13.994233790462696
+  },
+  {
+   "type": "way",
+   "id": 900000014,
+   "tags": {
+    "tourism": "camp_site",
+    "name": "DEMO Kemp 13",
+    "caravans": "yes",
+    "motorhome": "yes",
+    "toilets": "yes",
+    "shower": "customers",
+    "washing_machine": "yes",
+    "power_supply": "cee_blue"
+   },
+   "version": 1,
+   "timestamp": "2026-10-01T10:00:00Z",
+   "center": {
+    "lat": 48.75424091205097,
+    "lon": 14.552901087296025
+   }
+  },
+  {
+   "type": "node",
+   "id": 900000015,
+   "tags": {
+    "tourism": "camp_site",
+    "name": "DEMO Tábořiště 14",
+    "tents": "yes",
+    "caravans": "no",
+    "toilets": "yes"
+   },
+   "version": 1,
+   "timestamp": "2026-10-01T10:00:00Z",
+   "lat": 48.69036318996197,
+   "lon": 14.365280130929973
+  },
+  {
+   "type": "node",
+   "id": 900000016,
+   "tags": {
+    "amenity": "sanitary_dump_station",
+    "name": "DEMO Výlevka 15",
+    "water_point": "yes",
+    "fee": "no"
+   },
+   "version": 1,
+   "timestamp": "2026-10-01T10:00:00Z",
+   "lat": 48.9194567344631,
+   "lon": 14.197918034180585
+  },
+  {
+   "type": "way",
+   "id": 900000017,
+   "tags": {
+    "amenity": "parking",
+    "name": "DEMO Parkoviště obytné vozy 16",
+    "motorhome": "designated",
+    "overnight": "yes",
+    "maxstay": "24 hours",
+    "maxheight": "3.2",
+    "maxlength": "8",
+    "fee": "no"
+   },
+   "version": 1,
+   "timestamp": "2026-10-01T10:00:00Z",
+   "center": {
+    "lat": 48.87387223285478,
+    "lon": 13.95023117997866
+   }
+  },
+  {
+   "type": "node",
+   "id": 900000018,
+   "tags": {
+    "amenity": "parking",
+    "name": "DEMO Parkoviště jen přes den 17",
+    "motorhome": "yes",
+    "overnight": "no",
+    "fee": "yes"
+   },
+   "version": 1,
+   "timestamp": "2026-10-01T10:00:00Z",
+   "lat": 48.629800584983116,
+   "lon": 14.064766970255462
+  },
+  {
+   "type": "node",
+   "id": 900000019,
+   "tags": {
+    "tourism": "caravan_site",
+    "name": "DEMO Stání u řeky",
+    "drinking_water": "yes"
+   },
+   "version": 1,
+   "timestamp": "2026-10-01T10:00:00Z",
+   "lat": 48.8,
+   "lon": 14.32
+  },
+  {
+   "type": "way",
+   "id": 900000020,
+   "tags": {
+    "tourism": "caravan_site",
+    "name": "DEMO Stani u reky",
+    "power_supply": "yes"
+   },
+   "version": 1,
+   "timestamp": "2026-10-01T10:00:00Z",
+   "center": {
+    "lat": 48.80025,
+    "lon": 14.3202
+   }
+  },
+  {
+   "type": "node",
+   "id": 900000021,
+   "tags": {
+    "disused:tourism": "camp_site",
+    "name": "DEMO Zrušený kemp"
+   },
+   "version": 1,
+   "timestamp": "2026-10-01T10:00:00Z",
+   "lat": 48.9,
+   "lon": 14.2
+  },
+  {
+   "type": "node",
+   "id": 900000022,
+   "tags": {
+    "amenity": "parking",
+    "name": "DEMO Obyčejné parkoviště"
+   },
+   "version": 1,
+   "timestamp": "2026-10-01T10:00:00Z",
+   "lat": 48.86,
+   "lon": 14.31
+  },
+  {
+   "type": "node",
+   "id": 900000023,
+   "tags": {
+    "tourism": "caravan_site",
+    "name": "DEMO Praha stání",
+    "fee": "yes",
+    "power_supply": "yes",
+    "drinking_water": "yes",
+    "sanitary_dump_station": "yes",
+    "maxlength": "12"
+   },
+   "version": 1,
+   "timestamp": "2026-10-01T10:00:00Z",
+   "lat": 50.07,
+   "lon": 14.45
+  }
+ ]
+}

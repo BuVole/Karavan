@@ -1,0 +1,72 @@
+# Rozhodnutí a odchylky od zadání v1.0
+
+Zadání v1.0 (29. 11. 2026) platí. Tento soubor eviduje místa, kde se kód od zadání liší nebo kde zadání upřesňuje. Každou položku má schválit Aleš.
+
+## 1. Tabulka `spots` nedrží atributy (oprava rozporu 5.4 × 6.3)
+
+Kapitola 6.3 dávala do `spots` sloupce jako limity, služby nebo cenu. Kapitola 5.4 ale požaduje, aby se OSM a partnerská data neslévala do jedné tabulky.
+
+**Řešení:**
+- `spots` drží jen ID, bod, typ, stav a zemi.
+- Atributy leží ve vrstvách `osm.objects`, `partner.listings` a `app.spot_overlay`. Všechny tři mají stejnou sadu sloupců.
+- Pohled `spot_effective` je skládá za běhu. Pořadí přednosti je redakce > partner (jen zapnutý) > OSM.
+- Ke každému poli vrací `<pole>_src`, tedy zdroj (provenance), který se ukazuje v detailu místa.
+- Vypnutím partnera zmizí jen jeho vrstva (akceptace v2).
+- ODbL export (`/v1/export/osm-derivative`) čte jen `osm.objects`.
+
+## 2. Filtr vozidla (oprava 4.3 a 6.2)
+
+- Filtruje se podle **celkové délky soupravy**: `combined_length`, jinak délka vozu + délka karavanu.
+- Filtruje se i podle šířky, pokud je zadaná.
+- Měkký režim (výchozí):
+  - vyřadí jen to, o čem víme, že nesedí (limit je nižší, nebo `allows_caravan = no`),
+  - neznámé limity řadí níž.
+- Přísný režim „jen kam se určitě vejdu“ vyřadí i neznámé limity a neznámé povolení karavanu.
+- Služba ve stavu `customers_only` se ve filtru počítá jako dostupná (host kempu ji využije). V UI je odlišená.
+
+## 3. Pátý zobrazovací stav legality: „Podle OSM, neověřeno“
+
+V datech zůstávají čtyři stavy (`overnight_allowed`, `day_only`, `forbidden`, `unknown`). Pro zobrazení vzniká `osm_hint`: stav je `overnight_allowed`, základem je `osm_tag` a `verified_at` je prázdné.
+
+- Pin má světle zelenou výplň a zelený obrys.
+- Plnou zelenou dostane až ověřené místo.
+
+Akceptační kritérium „jeden ze čtyř štítků“ navrhuji upravit na „jeden ze čtyř štítků, nebo jasně ‚podle OSM, neověřeno‘“.
+
+## 4. Freshness bez ověření
+
+`freshness_at` je nejnovější z těchto údajů:
+- ověření legality,
+- schválené ověření návštěvou,
+- schválená recenze,
+- import partnera.
+
+Místo, které nikdo neověřil, má skóre 0 a štítek „neověřeno“. Každé otevřené hlášení „zakázáno“ nebo „zavřeno“ ubírá 30 bodů (kapitola 7.3).
+
+## 5. Výchozí filtr legality: povolené + neznámé (šedě)
+
+Podle zadání 8.1 je přepínač „jen přespání povoleno“ ve výchozím stavu zapnutý. Při zhruba 147 objektech `caravan_site` v ČR a nulovém ověření by mapa v betě vypadala prázdná.
+
+**Návrh:**
+- Výchozí zobrazení ukazuje povolená místa a šedě i neznámá.
+- Přepínač „Jen přespání povoleno“ je v liště a jedním klepnutím neznámá skryje.
+- Zakázaná místa nejsou ve výchozím pohledu nikdy.
+- Místa „jen denní stání“ se ukazují až v režimu „vše“.
+
+**Je potřeba rozhodnutí Aleše.**
+
+## 6. Plán B
+
+- Okruh začíná na 25 km, dá se rozšířit na 50 a 100 km.
+- Platí stejný filtr vozidla.
+- Místa s dnešním hlášením „plno“ se řadí na konec.
+- Dál se řadí podle shody služeb s původním místem.
+- Zakázané místo plán B nikdy nenavrhne.
+
+## 7. Vývojová basemapa
+
+Bez `VITE_PMTILES_URL` používá frontend rastrové dlaždice tile.openstreetmap.org. To je **jen pro lokální vývoj**. Produkce musí mít vlastní PMTiles (kapitola 3.3), protože pravidla OSM Tile Usage Policy aplikace s provozem nepovolují.
+
+## 8. Pracovní název
+
+Projekt se v kódu jmenuje `stani` / „Stání“. Značka je otevřená otázka č. 1.

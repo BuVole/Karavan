@@ -1,0 +1,32 @@
+name: CI
+on: [push, pull_request]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env: { POSTGRES_USER: stani, POSTGRES_PASSWORD: stani, POSTGRES_DB: stani }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U stani" --health-interval 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://stani:stani@localhost:5432/stani
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - run: pip install -r backend/requirements.txt
+      - name: Vygenerovaný pohled je aktuální
+        run: python scripts/gen_views.py && git diff --exit-code db/migrations/002_views.sql
+      - run: cd backend && python -m pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: cd frontend && npm ci && npm run build
