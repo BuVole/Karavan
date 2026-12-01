@@ -9,7 +9,7 @@ Webová aplikace (PWA) pro hledání legálních míst k přespání s obytným 
 | Služba | Role |
 |---|---|
 | **GitHub** | Sklad kódu. Co je v `main`, to je pravda. GitHub Actions spouští testy a jednou týdně import z OpenStreetMap. |
-| **Vercel** | Hlídá GitHub. Každou novou verzi sám sestaví (`frontend/`) a zveřejní. Nastavení je ve `vercel.json`. |
+| **Vercel** | Hlídá GitHub. Každou novou verzi sám sestaví (`frontend/`) a zveřejní. Root Directory `frontend`, nastavení je ve `frontend/vercel.json`. |
 | **Supabase** | Databáze PostgreSQL s PostGIS, přihlašování a potvrzovací e-maily (Supabase Auth). Logika vyhledávání běží přímo v databázi jako funkce `api_*`. |
 
 ```
@@ -29,7 +29,7 @@ Appka zná jen veřejný klíč Supabase. K tabulkám nemá přístup (RLS), sm�
    - Pak pod Actions spusťte „Import OSM do Supabase“ (Run workflow). Tím se nahrají skutečná místa z OSM.
 3. **Vercel:** Add New > Project > Import tohoto repozitáře.
    - V Environment Variables nastavte `VITE_SUPABASE_URL` a `VITE_SUPABASE_ANON_KEY` (Supabase > Project Settings > API).
-   - Zbytek je ve `vercel.json`. Od teď se každý push do `main` nasadí sám.
+   - Root Directory nastavte na `frontend` (Import single project). Zbytek je ve `frontend/vercel.json`. Od teď se každý push do `main` nasadí sám.
 
 ## Vývoj lokálně
 
