@@ -1,11 +1,9 @@
-name: Import OSM do Supabase
-# Týdenní import kandidátů stání z OpenStreetMap (zadání 7.1). Běží na serveru (GitHub), nikdy z klienta.
-# Potřebuje secret SUPABASE_DB_URL = connection string „Session pooler“ ze Supabase
-# (Project Settings > Database > Connection string > Session pooler, port 5432).
+name: Import OSM do Supabase (záložní, ruční)
+# HLAVNÍ import běží přímo v Supabase: pg_cron každé pondělí volá osm.import_from_overpass()
+# (supabase/migrations/20261207000006_osm_import_cron.sql). Tento workflow je jen záloha pro ruční
+# spuštění, např. když Overpass blokuje IP Supabase. Potřebuje secret SUPABASE_DB_URL (Session pooler).
 
 on:
-  schedule:
-    - cron: "17 2 * * 1"     # pondělí 02:17 UTC
   workflow_dispatch:
     inputs:
       region:

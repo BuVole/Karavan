@@ -86,3 +86,12 @@ Aleš chce stejný provoz jako u ukoly-alpha: GitHub, Vercel a Supabase. Zadán�
 ## 10. Plán B nenabízí „jen denní stání“
 
 Zadání 8.3 zakazuje jen místa ve stavu forbidden. Plán B ale slouží k přespání, takže vynechává i `day_only`.
+
+## 11. Import OSM běží přímo v Supabase
+
+Týdenní import nepotřebuje GitHub ani heslo k databázi:
+- pg_cron každé pondělí v 02:17 UTC spustí `osm.import_from_overpass('cz')`,
+- ta stáhne data z Overpass přes rozšíření `http`,
+- a předá je `osm.import_elements()`, což je SQL verze logiky z `pipeline/app/osm_tags.py` a `osm_import.py`.
+
+Na demo datech dávají obě verze shodný výsledek, ověřuje to test. Python importér zůstává pro lokální vývoj a jako ruční záloha v GitHub Actions.

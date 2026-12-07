@@ -212,3 +212,34 @@ def test_no_competitor_import_code():
     for f in list((ROOT / "pipeline" / "app").rglob("*.py")) + list((ROOT / "supabase").rglob("*.sql")):
         text = f.read_text().lower()
         assert not [b for b in banned if b in text], f
+
+
+# ---------------------------------------------------------------- import v databázi (osm.import_elements)
+def _q(db, sql, *args):
+    with db.cursor() as cur:
+        cur.execute(sql, args)
+        return cur.fetchone()[0]
+
+
+@pytest.mark.parametrize("fn,val,expected", [
+    ("osm.parse_length_m", "7,5 m", 7.5), ("osm.parse_length_m", "12'6\"", 3.81),
+    ("osm.parse_length_m", "nesmysl", None), ("osm.parse_weight_t", "3500 kg", 3.5),
+    ("osm.parse_maxstay_hours", "2 days", 48), ("osm.parse_maxstay_hours", "unlimited", None),
+])
+def test_sql_tag_parsing_matches_python(db, fn, val, expected):
+    got = _q(db, f"select {fn}(%s)", val)
+    assert (float(got) if got is not None else None) == expected
+
+
+def test_sql_import_is_idempotent(db):
+    # DEMO data už importoval Python importér; SQL import téhož nesmí nic zdvojit
+    els = json.loads((ROOT / "importer" / "fixtures" / "demo_overpass.json").read_text())["elements"]
+    before = _q(db, "select count(*) from spots")
+    st = _q(db, "select osm.import_elements(%s::jsonb, 'cz', true)", json.dumps(els))
+    assert st["seen"] == 21 and st["new_spots"] == 0
+    assert _q(db, "select count(*) from spots") == before
+
+
+def test_sql_import_not_callable_by_anon(anon):
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        anon.sql("select osm.import_elements('[]'::jsonb, 'cz')")
