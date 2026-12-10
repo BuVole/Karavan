@@ -18,6 +18,12 @@ language plpgsql security definer set search_path = public, extensions as $$
 declare
   q text;
   resp record;   -- extensions.http_response (obecný typ, aby migrace prošla i bez rozšíření http)
+  url text;
+  errs text := '';
+  -- hlavní server + veřejná zrcadla; při přetížení (429/504) se zkusí další
+  urls text[] := array['https://overpass-api.de/api/interpreter',
+                       'https://overpass.private.coffee/api/interpreter',
+                       'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 begin
   if p_region <> 'cz' then
     raise exception 'Zatím je připravený jen region cz.' using errcode = '22023';
@@ -34,16 +40,23 @@ begin
     || 'nwr["amenity"="parking"]["maxstay"](area.a);'
     || ');out center tags meta;';
   perform extensions.http_set_curlopt('CURLOPT_TIMEOUT', '330');
-  select * into resp from extensions.http((
-    'POST', 'https://overpass-api.de/api/interpreter',
-    array[extensions.http_header('User-Agent', 'stani-import/0.1 (Supabase pg_cron)')],
-    'application/x-www-form-urlencoded',
-    'data=' || extensions.urlencode(q)
-  )::extensions.http_request);
-  if resp.status <> 200 then
-    raise exception 'Overpass vrátil HTTP %: %', resp.status, left(resp.content, 300);
-  end if;
-  return osm.import_elements(resp.content::jsonb -> 'elements', p_region, false);
+  foreach url in array urls loop
+    begin
+      select * into resp from extensions.http((
+        'POST', url,
+        array[extensions.http_header('User-Agent', 'stani-import/0.1 (Supabase pg_cron)')],
+        'application/x-www-form-urlencoded',
+        'data=' || extensions.urlencode(q)
+      )::extensions.http_request);
+      if resp.status = 200 and left(ltrim(resp.content), 1) = '{' then
+        return osm.import_elements(resp.content::jsonb -> 'elements', p_region, false);
+      end if;
+      errs := errs || format('%s: HTTP %s; ', url, resp.status);
+    exception when others then
+      errs := errs || format('%s: %s; ', url, sqlerrm);
+    end;
+  end loop;
+  raise exception 'Overpass nedostupný: %', errs;
 end $$;
 
 revoke all on function osm.import_from_overpass(text) from public, anon, authenticated;

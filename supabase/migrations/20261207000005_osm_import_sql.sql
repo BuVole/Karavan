@@ -110,6 +110,24 @@ language sql immutable set search_path = public, extensions as $$
     end
 $$;
 
+-- Rozparsuje Overpass JSON na kandidáty (bez pracovní tabulky, aby migrace nepotřebovala potvrzení)
+create or replace function osm.parse_elements(elements jsonb)
+returns table (osm_type text, osm_id bigint, lon float8, lat float8, t jsonb, ver int, ts timestamptz,
+               kind0 text, gone boolean)
+language sql immutable set search_path = public, extensions as $$
+  select x.* from (
+    select e->>'type', (e->>'id')::bigint,
+           coalesce(e->>'lon', e->'center'->>'lon')::float8,
+           coalesce(e->>'lat', e->'center'->>'lat')::float8,
+           coalesce(e->'tags', '{}'::jsonb),
+           (e->>'version')::int, (e->>'timestamp')::timestamptz,
+           osm.classify(coalesce(e->'tags', '{}'::jsonb)),
+           osm.is_gone(coalesce(e->'tags', '{}'::jsonb))
+    from jsonb_array_elements(elements) e
+  ) as x(osm_type, osm_id, lon, lat, t, ver, ts, kind0, gone)
+  where x.lon is not null and x.lat is not null and (x.kind0 is not null or x.gone)
+$$;
+
 create or replace function osm.import_elements(elements jsonb, p_region text, p_demo boolean default false)
 returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
@@ -122,21 +140,6 @@ declare
 begin
   insert into import_runs(source, region) values ('osm', p_region) returning id into run_id;
 
-  create temp table _p on commit drop as
-  with raw as (
-    select e->>'type' as osm_type, (e->>'id')::bigint as osm_id,
-           coalesce(e->>'lon', e->'center'->>'lon')::float8 as lon,
-           coalesce(e->>'lat', e->'center'->>'lat')::float8 as lat,
-           coalesce(e->'tags', '{}'::jsonb) as t,
-           (e->>'version')::int as ver, (e->>'timestamp')::timestamptz as ts
-    from jsonb_array_elements(elements) e
-  )
-  select raw.*, osm.classify(t) as kind0, osm.is_gone(t) as gone
-  from raw where lon is not null and lat is not null;
-  delete from _p where kind0 is null and not gone;
-  get diagnostics n = row_count;
-
-  -- upsert vrstvy osm.objects
   insert into osm.objects as o (
     osm_type, osm_id, geom, tags, osm_version, osm_timestamp, region, last_seen_at, last_import_run, gone_at,
     name, allows_motorhome, allows_caravan, max_length_m, max_height_m, max_width_m, max_weight_t, maxstay_hours,
@@ -164,7 +167,7 @@ begin
     osm.svc(p.t->>'waste_disposal'),
     osm.svc(p.t->>'shop'),
     osm.svc(p.t->>'dog')
-  from _p p
+  from osm.parse_elements(elements) p
   on conflict (osm_type, osm_id) do update set
     geom = excluded.geom, tags = excluded.tags, osm_version = excluded.osm_version,
     osm_timestamp = excluded.osm_timestamp, region = excluded.region, last_seen_at = now(),
@@ -177,12 +180,12 @@ begin
     toilets = excluded.toilets, showers = excluded.showers, wifi = excluded.wifi,
     waste_bins = excluded.waste_bins, shop = excluded.shop, pets = excluded.pets;
 
-  st := st || jsonb_build_object('seen', (select count(*) from _p where not gone));
+  st := st || jsonb_build_object('seen', (select count(*) from osm.parse_elements(elements) where not gone));
 
   -- nová místa
   n := 0;
   for r in
-    select p.*, o.spot_id from _p p join osm.objects o using (osm_type, osm_id)
+    select p.*, o.spot_id from osm.parse_elements(elements) p join osm.objects o using (osm_type, osm_id)
     where not p.gone and o.spot_id is null
   loop
     insert into spots (status, spot_kind, geom, country_code, primary_source_kind, is_demo, published_at)
@@ -203,11 +206,11 @@ begin
 
   -- existující místa: zdroj, znovuzveřejnění, hypotéza legality (jen pokud pochází z tagu)
   update spot_sources s set raw_payload = p.t, imported_at = now()
-  from _p p where s.source_kind = 'osm' and s.external_id = p.osm_type || '/' || p.osm_id and not p.gone;
+  from osm.parse_elements(elements) p where s.source_kind = 'osm' and s.external_id = p.osm_type || '/' || p.osm_id and not p.gone;
 
   with back as (
     update spots s set status = 'published', updated_at = now()
-    from osm.objects o join _p p using (osm_type, osm_id)
+    from osm.objects o join osm.parse_elements(elements) p using (osm_type, osm_id)
     where o.spot_id = s.id and not p.gone and s.status = 'archived'
     returning s.id
   )
@@ -216,7 +219,7 @@ begin
 
   with cand as (
     select o.spot_id, h.status, h.note, lg.id as lg_id, lg.status as old_status
-    from _p p join osm.objects o using (osm_type, osm_id)
+    from osm.parse_elements(elements) p join osm.objects o using (osm_type, osm_id)
     cross join lateral osm.legality_hint(p.t, coalesce(p.kind0, 'other')) h
     join app.spot_legality lg on lg.spot_id = o.spot_id and lg.is_current
     where not p.gone and (lg.basis is null or lg.basis = 'osm_tag') and lg.status <> h.status
@@ -235,7 +238,7 @@ begin
   update osm.objects set gone_at = now()
   where region = p_region and gone_at is null and last_import_run is distinct from run_id;
   get diagnostics n = row_count;
-  st := st || jsonb_build_object('gone', n + (select count(*) from _p where gone));
+  st := st || jsonb_build_object('gone', n + (select count(*) from osm.parse_elements(elements) where gone));
 
   -- místa bez živého zdroje archivovat
   with arch as (
