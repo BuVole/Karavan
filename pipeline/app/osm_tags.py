@@ -50,11 +50,12 @@ def parse_maxstay_hours(v: str | None) -> int | None:
     """'24 hours', '2 days', '1 day', '3h' -> hodiny. 'unlimited' a nečitelné -> None."""
     if not v:
         return None
-    m = re.match(r"^\s*(\d+(?:[.,]\d+)?)\s*(h|hours?|d|days?|weeks?|w)?\s*$", v.lower())
+    # Jednotka je povinná: hodnota bez jednotky je v OSM nejednoznačná (často minuty), proto ji ignorujeme.
+    m = re.match(r"^\s*(\d+(?:[.,]\d+)?)\s*(h|hours?|d|days?|weeks?|w)\s*$", v.lower())
     if not m:
         return None
     n = float(m[1].replace(",", "."))
-    unit = (m[2] or "h")[0]
+    unit = m[2][0]
     return int(n * {"h": 1, "d": 24, "w": 168}[unit])
 
 
@@ -104,11 +105,12 @@ def classify(tags: dict[str, str]) -> str | None:
     if tags.get("amenity") == "sanitary_dump_station":
         return "dump_station"
     if tags.get("amenity") == "parking":
+        # Jen parkoviště výslovně pro obytné vozy / přenocování. Samotné maxstay nestačí:
+        # v datech to byla hlavně městská parkoviště (ROZHODNUTI.md bod 13).
         if (
             tags.get("motorhome") in ("yes", "designated")
             or tags.get("overnight") == "yes"
             or tags.get("motorhome_stopover") == "yes"
-            or (parse_maxstay_hours(tags.get("maxstay")) or 0) >= 12
         ):
             return "parking"
     return None

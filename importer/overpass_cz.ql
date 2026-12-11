@@ -10,6 +10,5 @@ area["ISO3166-1"="CZ"][admin_level=2]->.a;
   nwr["amenity"="parking"]["motorhome"~"^(yes|designated)$"](area.a);
   nwr["amenity"="parking"]["overnight"="yes"](area.a);
   nwr["amenity"="parking"]["motorhome_stopover"="yes"](area.a);
-  nwr["amenity"="parking"]["maxstay"](area.a);
 );
 out center tags meta;

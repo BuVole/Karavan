@@ -11,6 +11,11 @@ def test_length_parsing():
     assert parse_weight_t("3500 kg") == Decimal("3.5")
     assert parse_maxstay_hours("2 days") == 48
     assert parse_maxstay_hours("unlimited") is None
+    assert parse_maxstay_hours("180") is None          # bez jednotky = nejednoznačné
+
+
+def test_parking_with_only_maxstay_is_not_candidate():
+    assert parse({"amenity": "parking", "maxstay": "24 hours"}) is None
 
 
 def test_plain_parking_is_not_candidate():

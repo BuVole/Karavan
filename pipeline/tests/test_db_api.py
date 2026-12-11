@@ -225,6 +225,7 @@ def _q(db, sql, *args):
     ("osm.parse_length_m", "7,5 m", 7.5), ("osm.parse_length_m", "12'6\"", 3.81),
     ("osm.parse_length_m", "nesmysl", None), ("osm.parse_weight_t", "3500 kg", 3.5),
     ("osm.parse_maxstay_hours", "2 days", 48), ("osm.parse_maxstay_hours", "unlimited", None),
+    ("osm.parse_maxstay_hours", "180", None),
 ])
 def test_sql_tag_parsing_matches_python(db, fn, val, expected):
     got = _q(db, f"select {fn}(%s)", val)
@@ -353,3 +354,25 @@ def test_profile(user):
 def test_authenticated_still_cannot_read_tables(user):
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         user.sql("select * from app.reviews")
+
+
+# ---------------------------------------------------------------- slučování duplicit
+def test_auto_merge_combines_and_redirects(anon, db):
+    a = spot_id(anon, "DEMO Stání u řeky")
+    b = spot_id(anon, "DEMO Stani u reky")
+    merged = _q(db, "select auto_merge_duplicates()")
+    assert merged >= 1
+    names_now = names(anon.rpc("api_search_spots", p_bbox=BBOX, p_legality="all"))
+    assert ("DEMO Stání u řeky" in names_now) != ("DEMO Stani u reky" in names_now)   # zůstal jen jeden
+    loser = a if _q(db, "select status::text from spots where id = %s", a) == "archived" else b
+    winner = b if loser == a else a
+    assert anon.rpc("api_spot_detail", p_id=loser) == {"redirect_to": winner}
+    d = anon.rpc("api_spot_detail", p_id=winner)
+    # voda byla jen u jednoho záznamu, elektřina jen u druhého -> sloučené místo má obojí
+    assert d["water"] == "yes" and d["electricity"] == "yes"
+    assert len(d["sources"]) == 2
+
+
+def test_auto_merge_skips_different_names(anon, db):
+    _q(db, "select auto_merge_duplicates()")
+    assert "DEMO Kemp 1" in names(anon.rpc("api_search_spots", p_bbox=BBOX, p_legality="all"))

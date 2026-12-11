@@ -103,3 +103,21 @@ Vercel je připojený k GitHub účtu aleshalouzka-ops, ale repozitář je na ú
 Přechod na Vercel znamená:
 - import projektu s Root Directory `frontend`,
 - nastavit proměnné `VITE_SUPABASE_*` (`VITE_BASE` nechat prázdné).
+
+## 13. Parkoviště jen s tagem pro obytné vozy, automatické sloučení jasných duplicit
+
+**Parkoviště:** zadání 5.3 bralo i `amenity=parking` s `maxstay`. V ČR to bylo asi 960 obyčejných městských parkovišť (maxstay 24 h a 22 h). Parkoviště proto bereme jen s tagem `motorhome=yes|designated`, `overnight=yes` nebo `motorhome_stopover=yes`.
+
+**maxstay:** hodnotu bez jednotky ignorujeme. V OSM je nejednoznačná, často jde o minuty.
+
+**Duplicity:** po každém importu se automaticky sloučí jasné dvojice, tedy pokud platí vše:
+- stejný nebo skoro stejný název (podobnost aspoň 0,8),
+- kemp nebo stání do 150 m, ostatní do 30 m,
+- legalita se neliší.
+
+Při sloučení:
+- poražené místo se archivuje s `redirect_to`, uživatelský obsah i zdroje přejdou na vítěze,
+- pohled `spot_effective` skládá atributy ze všech OSM objektů místa,
+- ostatní dvojice dál čekají na moderátora.
+
+První běh: 967 parkovišť archivováno, 19 duplicit sloučeno, zůstává 1 312 míst.

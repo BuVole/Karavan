@@ -21,7 +21,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - run: pip install -r pipeline/requirements.txt
       - name: Vygenerovaný pohled je aktuální
-        run: python scripts/gen_views.py && git diff --exit-code supabase/migrations/
+        run: python scripts/gen_views.py && git diff --exit-code supabase/migrations/20261211000008_view_merged.sql
       - run: cd pipeline && python -m pytest -q
 
   frontend:

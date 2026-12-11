@@ -1,4 +1,6 @@
-"""Generuje supabase/migrations/20261130000002_views.sql.
+"""Generuje pohled spot_effective do supabase/migrations/20261211000008_view_merged.sql (sekce mezi značkami).
+
+Historická verze v 20261130000002_views.sql zůstává beze změny (už je nasazená).
 
 Pohled spot_effective skládá atributy za běhu z vrstev v pořadí přednosti:
   app.spot_overlay (redakce / moderované úpravy)  >  partner.listings (jen zapnutí partneři)  >  osm.objects
@@ -28,6 +30,14 @@ def col(name: str, unknown: str | None) -> str:
 
 
 cols = [col(c, None) for c in TXT + NUM] + [col(c, u) for c, u in ENUM.items()]
+
+TYPES = {"max_length_m": "::numeric(5,2)", "max_height_m": "::numeric(4,2)",
+         "max_width_m": "::numeric(4,2)", "max_weight_t": "::numeric(5,2)"}  # zachovat typ sloupce pohledu
+oo_cols = ",\n         ".join(
+    [f"((array_agg(o.{c} order by o.last_seen_at desc) filter (where o.{c} is not null))[1]){TYPES.get(c, '')} as {c}"
+     for c in TXT + NUM]
+    + [f"(array_agg(o.{c} order by o.last_seen_at desc) filter (where o.{c} <> '{u}'))[1] as {c}" for c, u in ENUM.items()]
+)
 
 sql = f"""-- GENEROVÁNO scripts/gen_views.py, needitovat ručně
 set search_path = public, extensions;
@@ -73,9 +83,10 @@ left join lateral (
   where l.spot_id = s.id order by l.imported_at desc limit 1
 ) pl on true
 left join lateral (
-  select o.* from osm.objects o
+  -- po sloučení duplicit může mít místo víc OSM objektů: z každého pole první známá hodnota
+  select {oo_cols}
+  from osm.objects o
   where o.spot_id = s.id and o.gone_at is null
-  order by o.last_seen_at desc limit 1
 ) oo on true
 left join app.spot_legality lg on lg.spot_id = s.id and lg.is_current
 left join lateral (
@@ -98,6 +109,11 @@ create or replace function svc_ok(v svc) returns boolean language sql immutable 
 $$;
 """
 
-out = Path(__file__).resolve().parent.parent / "supabase" / "migrations" / "20261130000002_views.sql"
-out.write_text(sql)
+START, END = "-- >>> GENEROVANY POHLED (scripts/gen_views.py)", "-- <<< GENEROVANY POHLED"
+out = Path(__file__).resolve().parent.parent / "supabase" / "migrations" / "20261211000008_view_merged.sql"
+body = sql.split("create or replace view spot_effective as", 1)[1].split("-- Služba se počítá", 1)[0].rstrip()
+block = f"{START}\ncreate or replace view spot_effective as{body}\n{END}"
+text = out.read_text()
+a, b = text.index(START), text.index(END) + len(END)
+out.write_text(text[:a] + block + text[b:])
 print(f"zapsáno {out}")
