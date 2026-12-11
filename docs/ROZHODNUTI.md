@@ -121,3 +121,5 @@ Při sloučení:
 - ostatní dvojice dál čekají na moderátora.
 
 První běh: 967 parkovišť archivováno, 19 duplicit sloučeno, zůstává 1 312 míst.
+
+14. **Mapový podklad** – vlastní výřez ČR (Protomaps, z0–13, ~540 MB) se při každém nasazení Pages stáhne z denního buildu Protomaps (cache 1 měsíc) a publikuje jako `tiles/cz.pmtiles`. Nad z13 MapLibre jen zvětšuje. Žádná závislost na tile.openstreetmap.org. Limit GitHub Pages je 1 GB, proto ne z14 (~1 GB).
