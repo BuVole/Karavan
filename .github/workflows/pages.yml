@@ -34,7 +34,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: tiles/cz.pmtiles
-          key: cz-pmtiles-z14-${{ steps.month.outputs.m }}
+          key: cz-pmtiles-z13-${{ steps.month.outputs.m }}
       - uses: actions/setup-go@v5
         if: steps.tiles.outputs.cache-hit != 'true'
         with: { go-version: stable }
@@ -50,9 +50,9 @@ jobs:
             if curl -sfI "https://build.protomaps.com/$D.pmtiles" > /dev/null; then BUILD="$D.pmtiles"; break; fi
           done
           echo "Build: ${BUILD:?žádný build za 10 dní}"
-          # bbox ČR s malou rezervou, detail do z14 (dál MapLibre zvětšuje)
+          # bbox ČR s malou rezervou, detail do z13 (dál MapLibre zvětšuje)
           "$(go env GOPATH)/bin/go-pmtiles" extract "https://build.protomaps.com/$BUILD" tiles/cz.pmtiles \
-            --bbox=11.9,48.4,19.0,51.2 --maxzoom=14
+            --bbox=11.9,48.4,19.0,51.2 --maxzoom=13
           ls -lh tiles/cz.pmtiles
           test $(stat -c %s tiles/cz.pmtiles) -lt 950000000
       - name: Sestavit
