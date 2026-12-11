@@ -91,7 +91,7 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
         </a>
         <div className="nav-secondary">
           <a className="btn" href={`https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lon}`} target="_blank" rel="noopener">
-            Google Maps <ExternalLink size={14} />
+            Google <ExternalLink size={14} />
           </a>
           <a className="btn" href={`geo:${d.lat},${d.lon}`}>Jiná appka</a>
           <button className="btn" onClick={() => openPlanB()} disabled={offline} title={offline ? "Plán B offline přijde s offline balíčky" : ""}>

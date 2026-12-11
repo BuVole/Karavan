@@ -240,7 +240,7 @@ export default function App() {
         )}
 
         {view === "list" && (
-          <SpotList spots={spots} sort={sort} onSort={setSort} onOpen={(s) => { setSelected(s.id); setDetailId(s.id); }} />
+          <SpotList spots={spots} sort={sort} onSort={setSort} onOpen={(s) => { setSelected(s.id); setDetailId(s.id); setFlyTo({ lon: s.lon, lat: s.lat, zoom: 12, key: Date.now() }); }} />
         )}
         {selectedSpot && !detailId && view === "map" && (
           <SpotCard spot={selectedSpot} hasVehicle={!!filters.vehicle} onOpen={() => setDetailId(selectedSpot.id)} onClose={() => setSelected(null)} />

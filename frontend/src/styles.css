@@ -270,7 +270,7 @@ svg { flex: none; }
 
 /* ===== Karta vybraného místa ===== */
 .card {
-  position: absolute; z-index: 8; left: 10px; right: 10px; bottom: calc(12px + env(safe-area-inset-bottom));
+  position: absolute; z-index: 8; left: 10px; right: 10px; bottom: calc(30px + env(safe-area-inset-bottom));
   max-width: 440px; margin: 0 auto;
   background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); border: 1px solid var(--line);
   animation: rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -385,8 +385,8 @@ button.ghost { background: var(--surface-2); color: var(--ink); border-color: va
 .allow-row { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.88rem; color: var(--muted); margin-bottom: 12px; }
 .allow-row b { color: var(--ink); margin-left: 3px; }
 .limits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.limit { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 12px; background: var(--surface-2); text-align: center; }
-.limit small { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+.limit { display: flex; flex-direction: column; gap: 2px; padding: 10px 4px; min-width: 0; border-radius: 12px; background: var(--surface-2); text-align: center; }
+.limit small { font-size: 0.68rem; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-weight: 600; }
 .limit b { font-size: 1rem; }
 .limit.unk b { color: var(--muted); font-weight: 500; }
 .kv, .vehcheck { list-style: none; padding: 0; margin: 0; }
@@ -419,7 +419,7 @@ button.ghost { background: var(--surface-2); color: var(--ink); border-color: va
 .contrib { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .contrib-btn {
   display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px; border-radius: 14px;
-  border: 1px solid var(--line); background: var(--surface-2); font-size: 0.78rem; font-weight: 600; color: var(--ink-2);
+  border: 1px solid var(--line); background: var(--surface-2); font-size: 0.74rem; line-height: 1.15; font-weight: 600; color: var(--ink-2);
 }
 .contrib-btn svg { color: var(--brand); }
 .contrib + p { margin: 10px 0 0; }

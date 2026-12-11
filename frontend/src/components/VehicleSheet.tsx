@@ -79,11 +79,11 @@ export default function VehicleSheet({ vehicle, strict, onSave, onClose }: Props
         ) : null}
         <label className="check">
           <input type="checkbox" checked={s} onChange={(e) => setS(e.target.checked)} />
-          Jen místa, kam se určitě vejdu <small>(skryje místa s neznámým limitem)</small>
+          <span>Jen místa, kam se určitě vejdu<br /><small className="muted">Skryje místa s neznámým limitem.</small></span>
         </label>
         <div className="actions">
           <button type="button" className="ghost" onClick={() => onSave(null, false)}>
-            Nefiltrovat podle vozidla
+            Nepoužívat
           </button>
           <button type="submit" className="primary">
             Uložit

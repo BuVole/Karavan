@@ -105,8 +105,9 @@ export default function MapView({ spots, selectedId, flyTo, me, onBounds, onSele
     const m = new MLMap({
       container: el.current,
       style: baseStyle(),
-      center: [15.4, 49.8],
-      zoom: 6.6,
+      // celá ČR na první pohled; nahoře místo pro plovoucí lištu
+      bounds: [[12.09, 48.55], [18.86, 51.06]],
+      fitBoundsOptions: { padding: { top: 150, bottom: 40, left: 16, right: 16 } },
       maxZoom: 18,
       attributionControl: false,
     });
