@@ -243,3 +243,113 @@ def test_sql_import_is_idempotent(db):
 def test_sql_import_not_callable_by_anon(anon):
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         anon.sql("select osm.import_elements('[]'::jsonb, 'cz')")
+
+
+# ---------------------------------------------------------------- fáze 1: zápisy přihlášených
+USER = "00000000-0000-4000-8000-000000000002"   # Demo karavanista (scripts/demo_app_data.sql)
+
+
+class Authed(Anon):
+    """Volání jako přihlášený uživatel (role authenticated + JWT sub), jako supabase.rpc po přihlášení."""
+
+    def __init__(self, conn, uid):
+        super().__init__(conn)
+        self.uid = uid
+
+    def rpc(self, fn: str, **params):
+        args = ", ".join(f"{k} := %({k})s" for k in params)
+        with self.conn.transaction():
+            with self.conn.cursor() as cur:
+                cur.execute("select set_config('request.jwt.claim.sub', %s, true)", (self.uid,))
+                cur.execute("set local role authenticated")
+                cur.execute(f"select {fn}({args})", params)
+                return cur.fetchone()[0]
+
+
+@pytest.fixture(scope="session")
+def user(db):
+    return Authed(db, USER)
+
+
+def test_writes_require_login(anon):
+    sid = spot_id(anon, "DEMO Kemp 1")
+    for fn, kw in [("api_report_occupancy", {"p_state": "full"}),
+                   ("api_add_verification", {"p_outcome": "confirmed_overnight"}),
+                   ("api_upsert_review", {"p_rating": 5})]:
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            anon.rpc(fn, p_spot_id=sid, **kw)
+
+
+def test_occupancy_report_and_dedupe(user, anon, db):
+    sid = spot_id(anon, "DEMO Kemp 7")
+    user.rpc("api_report_occupancy", p_spot_id=sid, p_state="full")
+    user.rpc("api_report_occupancy", p_spot_id=sid, p_state="some_free")   # oprava do 30 min, ne nové hlášení
+    d = anon.rpc("api_spot_detail", p_id=sid)
+    assert d["occupancy_24h"] == [{"state": "some_free", "n": 1, "last_at": d["occupancy_24h"][0]["last_at"]}]
+
+
+def test_occupancy_rejects_bad_state(user, anon):
+    with pytest.raises(psycopg.errors.InvalidParameterValue):
+        user.rpc("api_report_occupancy", p_spot_id=spot_id(anon, "DEMO Kemp 7"), p_state="party")
+
+
+def test_verification_raises_freshness(user, anon):
+    sid = spot_id(anon, "DEMO Výlevka 3")
+    before = anon.rpc("api_spot_detail", p_id=sid)["freshness_score"]
+    r = user.rpc("api_add_verification", p_spot_id=sid, p_outcome="ok_services")
+    assert r["published"] is True
+    assert anon.rpc("api_spot_detail", p_id=sid)["freshness_score"] > before
+
+
+def test_negative_verification_goes_to_moderation_and_lowers_freshness(user, anon, db):
+    sid = spot_id(anon, "DEMO Stání 6")
+    before = anon.rpc("api_spot_detail", p_id=sid)
+    r = user.rpc("api_add_verification", p_spot_id=sid, p_outcome="now_forbidden", p_comment="Nová cedule zákaz")
+    assert r["published"] is False
+    after = anon.rpc("api_spot_detail", p_id=sid)
+    assert after["open_negative_reports"] == before["open_negative_reports"] + 1
+    assert _q(db, "select count(*) from moderation_queue where reason like 'Ověření: now_forbidden'") >= 1
+
+
+def test_future_visit_rejected(user, anon):
+    with pytest.raises(psycopg.errors.InvalidParameterValue):
+        user.rpc("api_add_verification", p_spot_id=spot_id(anon, "DEMO Kemp 1"),
+                 p_outcome="confirmed_overnight", p_visited_on="2099-01-01")
+
+
+def test_review_one_per_user_and_visible(user, anon):
+    sid = spot_id(anon, "DEMO Kemp 13")
+    user.rpc("api_upsert_review", p_spot_id=sid, p_rating=3, p_body="Ujde to")
+    user.rpc("api_upsert_review", p_spot_id=sid, p_rating=5, p_body="Po druhé návštěvě super")
+    reviews = anon.rpc("api_spot_detail", p_id=sid)["reviews"]
+    mine = [r for r in reviews if r["author"] == "Demo karavanista"]
+    assert len(mine) == 1 and mine[0]["rating"] == 5
+
+
+def test_review_validation(user, anon):
+    sid = spot_id(anon, "DEMO Kemp 13")
+    with pytest.raises(psycopg.errors.InvalidParameterValue):
+        user.rpc("api_upsert_review", p_spot_id=sid, p_rating=7)
+    with pytest.raises(psycopg.errors.InvalidParameterValue):
+        user.rpc("api_upsert_review", p_spot_id=sid, p_rating=4, p_body="x" * 2001)
+
+
+def test_owner_complaint_without_account(anon, db):
+    sid = spot_id(anon, "DEMO Kemp 1")
+    with pytest.raises(psycopg.errors.InvalidParameterValue):   # bez kontaktu
+        anon.rpc("api_report_problem", p_spot_id=sid, p_type="owner_complaint", p_body="Můj pozemek")
+    assert anon.rpc("api_report_problem", p_spot_id=sid, p_type="owner_complaint",
+                    p_body="Můj pozemek, nesouhlasím", p_contact="vlastnik@example.invalid")["ok"]
+    assert _q(db, "select priority from moderation_queue where reason = 'Hlášení: owner_complaint' order by id desc limit 1") == 1
+    with pytest.raises(psycopg.errors.InvalidAuthorizationSpecification):   # jiné typy jen s účtem
+        anon.rpc("api_report_problem", p_spot_id=sid, p_type="wrong_location")
+
+
+def test_profile(user):
+    me = user.rpc("api_update_profile", p_display_name="Aleš z karavanu")
+    assert me["display_name"] == "Aleš z karavanu" and me["reviews"] >= 1
+
+
+def test_authenticated_still_cannot_read_tables(user):
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        user.sql("select * from app.reviews")

@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { configured, searchSpots } from "./api";
+import { configured, searchSpots, signOut } from "./api";
+import ActionSheet, { type ActionKind } from "./components/ActionSheets";
+import LoginSheet from "./components/LoginSheet";
+import { useSession } from "./session";
 import FilterBar from "./components/FilterBar";
 import MapView from "./components/MapView";
 import SpotCard from "./components/SpotCard";
@@ -52,6 +55,29 @@ export default function App() {
   const [flyTo, setFlyTo] = useState<{ lon: number; lat: number; zoom?: number; key: number } | null>(null);
   const [vehicleNudge, setVehicleNudge] = useState(() => !load("vehicleNudgeDone", false) && !filters.vehicle);
   const abort = useRef<AbortController | null>(null);
+  const session = useSession();
+  const [login, setLogin] = useState<{ reason?: string } | null>(null);
+  const [action, setAction] = useState<{ kind: ActionKind; spot: { id: string; name: string } } | null>(null);
+  const [pendingAction, setPendingAction] = useState<typeof action>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [menu, setMenu] = useState(false);
+
+  const startAction = (kind: ActionKind, spot: { id: string; name: string }) => {
+    // stížnost vlastníka jde i bez účtu, ostatní akce chtějí přihlášení
+    if (!session && kind !== "report") {
+      setPendingAction({ kind, spot });
+      setLogin({ reason: "Pro hlášení a recenze se přihlaste. Stačí e-mail, žádné heslo." });
+      return;
+    }
+    setAction({ kind, spot });
+  };
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 4000);
+    return () => clearTimeout(t);
+  }, [toast]);
 
   useEffect(() => save("filters", filters), [filters]);
   useEffect(() => {
@@ -119,6 +145,23 @@ export default function App() {
           <span className="beta">vývojová verze</span>
         </div>
         <div className="top-actions">
+          {session ? (
+            <div className="menu-wrap">
+              <button className="btn small" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label="Účet">
+                👤
+              </button>
+              {menu && (
+                <div className="menu" role="menu">
+                  <div className="muted small">{session.user.email}</div>
+                  <button role="menuitem" onClick={() => { signOut(); setMenu(false); setToast("Odhlášeno."); }}>
+                    Odhlásit
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <button className="btn small" onClick={() => setLogin({})}>Přihlásit</button>
+          )}
           <button className="btn small" onClick={locate}>📍 V okolí</button>
           <button className="btn small" onClick={() => setView(view === "map" ? "list" : "map")}>
             {view === "map" ? "☰ Seznam" : "🗺 Mapa"}
@@ -169,6 +212,8 @@ export default function App() {
           id={detailId}
           filters={filters}
           offline={offline}
+          reloadKey={reloadKey}
+          onAction={startAction}
           onClose={() => setDetailId(null)}
           onPick={(a) => {
             setSelected(a.id);
@@ -177,6 +222,31 @@ export default function App() {
           }}
         />
       )}
+
+      {login && (
+        <LoginSheet
+          reason={login.reason}
+          onClose={() => { setLogin(null); setPendingAction(null); }}
+          onDone={() => {
+            setLogin(null);
+            setToast("Jste přihlášen/a.");
+            if (pendingAction) { setAction(pendingAction); setPendingAction(null); }
+          }}
+        />
+      )}
+
+      {action && (
+        <ActionSheet
+          kind={action.kind}
+          spotId={action.spot.id}
+          spotName={action.spot.name}
+          loggedIn={!!session}
+          onClose={() => setAction(null)}
+          onSaved={(msg) => { setAction(null); setToast(msg); setReloadKey((k) => k + 1); fetchSpots(); }}
+        />
+      )}
+
+      {toast && <div className="toast" role="status">{toast}</div>}
 
       {vehicleOpen && (
         <VehicleSheet

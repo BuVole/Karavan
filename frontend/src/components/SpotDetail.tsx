@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { planB, spotDetail } from "../api";
 import { FEE, KIND, LEGALITY, SERVICE_COLS, SOURCE, SVC_LABEL, difference, freshnessHint, km, vehicleCheck, verifiedText } from "../labels";
 import type { Alternative, Filters, SpotDetail as Detail, SpotListItem } from "../types";
+import type { ActionKind } from "./ActionSheets";
 import LegalityBadge from "./LegalityBadge";
 
 const SAFETY: Record<string, string> = {
@@ -19,11 +20,13 @@ interface Props {
   id: string;
   filters: Filters;
   offline: boolean;
+  reloadKey: number;
   onClose: () => void;
   onPick: (a: Alternative) => void;
+  onAction: (kind: ActionKind, spot: { id: string; name: string }) => void;
 }
 
-export default function SpotDetail({ id, filters, offline, onClose, onPick }: Props) {
+export default function SpotDetail({ id, filters, offline, reloadKey, onClose, onPick, onAction }: Props) {
   const [d, setD] = useState<Detail | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [alts, setAlts] = useState<{ origin: SpotListItem | null; items: Alternative[]; message: string | null } | null>(null);
@@ -34,7 +37,7 @@ export default function SpotDetail({ id, filters, offline, onClose, onPick }: Pr
     setAlts(null);
     setErr(null);
     spotDetail(id).then(setD, (e) => setErr(e.message));
-  }, [id]);
+  }, [id, reloadKey]);
 
   const openPlanB = (r = radius) => {
     setRadius(r);
@@ -74,7 +77,7 @@ export default function SpotDetail({ id, filters, offline, onClose, onPick }: Pr
 
       {full && (
         <div className="alert">
-          Za posledních 24 h nahlásilo {full.n}× „je plno“.{" "}
+          Za posledních 24 h nahlášeno {full.n}× „je plno“.{" "}
           <button className="link" onClick={() => openPlanB()}>Najít plán B</button>
         </div>
       )}
@@ -188,13 +191,19 @@ export default function SpotDetail({ id, filters, offline, onClose, onPick }: Pr
       <section>
         <h3>Přidat informaci</h3>
         <div className="actions-row">
-          {["Je plno", "Byl/a jsem tu", "Recenze", "Nahlásit chybu"].map((t) => (
-            <button key={t} className="btn" disabled title="Přijde ve fázi 1 (účty a příspěvky)">
+          {([
+            ["occupancy", "🚐 Jak je obsazeno"],
+            ["visit", "✅ Byl/a jsem tu"],
+            ["review", "★ Recenze"],
+            ["report", "⚠️ Nahlásit problém"],
+          ] as const).map(([k, t]) => (
+            <button key={k} className="btn" disabled={offline}
+              onClick={() => onAction(k, { id: d.id, name: d.name ?? KIND[d.spot_kind] })}>
               {t}
             </button>
           ))}
         </div>
-        <p className="muted small">Hlášení a recenze budou fungovat po spuštění účtů (fáze 1).</p>
+        <p className="muted small">Vaše hlášení pomáhají ostatním. Stačí se přihlásit e-mailem.</p>
       </section>
 
       {d.rules && (

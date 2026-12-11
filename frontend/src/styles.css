@@ -154,3 +154,17 @@ button.ghost { background: transparent; color: var(--brand); }
   .sheet { border-radius: 16px; margin-bottom: 10vh; }
   .sheet-backdrop { align-items: center; }
 }
+
+.menu-wrap { position: relative; }
+.menu { position: absolute; right: 0; top: 40px; z-index: 40; background: var(--card); color: var(--ink); border-radius: 10px; box-shadow: 0 6px 24px #0003; padding: 10px; min-width: 200px; display: flex; flex-direction: column; gap: 8px; }
+.menu button { text-align: left; background: none; border: 0; padding: 6px 0; font-weight: 600; color: var(--brand); }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; background: var(--brand); color: #fff; padding: 10px 16px; border-radius: 999px; box-shadow: 0 6px 20px #0004; font-size: 0.92rem; max-width: 90vw; }
+.big-choices { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.btn.big { min-height: 52px; font-size: 1.05rem; justify-content: center; }
+.radio-list { display: flex; flex-direction: column; gap: 2px; margin: 8px 0; }
+.radio-list .check { margin: 4px 0; }
+.stars { display: flex; gap: 4px; margin: 10px 0; }
+.stars button { font-size: 2rem; background: none; border: 0; color: #c9c4b5; padding: 0 2px; }
+.stars button.on { color: #e0a800; }
+textarea { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; resize: vertical; }
+.field input[type="date"] { font: inherit; }

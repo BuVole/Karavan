@@ -66,3 +66,61 @@ export function planB(id: string, f: Filters, radiusKm: number) {
     p_vehicle: vehicleParam(f.vehicle),
   });
 }
+
+// ---------------------------------------------------------------- fáze 1: přihlášení a zápisy
+export async function sendLoginEmail(email: string) {
+  if (!supabase) throw new Error("Chybí nastavení Supabase.");
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: true, emailRedirectTo: window.location.origin + import.meta.env.BASE_URL },
+  });
+  if (error) {
+    if (error.status === 429) throw new Error("Moc pokusů za sebou. Zkuste to za pár minut.");
+    throw new Error(error.message);
+  }
+}
+
+export async function verifyLoginCode(email: string, code: string) {
+  if (!supabase) throw new Error("Chybí nastavení Supabase.");
+  const { error } = await supabase.auth.verifyOtp({ email, token: code.replace(/\s/g, ""), type: "email" });
+  if (error) throw new Error("Kód nesedí nebo vypršel. Zkuste si poslat nový.");
+}
+
+export async function signOut() {
+  await supabase?.auth.signOut();
+}
+
+export function reportOccupancy(spotId: string, state: "full" | "some_free" | "empty") {
+  return rpc<{ ok: boolean }>("api_report_occupancy", { p_spot_id: spotId, p_state: state });
+}
+
+export function addVerification(spotId: string, outcome: string, visitedOn: string, comment: string) {
+  return rpc<{ ok: boolean; published: boolean }>("api_add_verification", {
+    p_spot_id: spotId,
+    p_outcome: outcome,
+    p_visited_on: visitedOn,
+    p_comment: comment || null,
+  });
+}
+
+export function upsertReview(spotId: string, rating: number, body: string, visitedOn: string | null) {
+  return rpc<{ ok: boolean }>("api_upsert_review", {
+    p_spot_id: spotId,
+    p_rating: rating,
+    p_body: body || null,
+    p_visited_on: visitedOn,
+  });
+}
+
+export function reportProblem(spotId: string, type: string, body: string, contact: string) {
+  return rpc<{ ok: boolean }>("api_report_problem", {
+    p_spot_id: spotId,
+    p_type: type,
+    p_body: body || null,
+    p_contact: contact || null,
+  });
+}
+
+export function updateProfile(displayName: string) {
+  return rpc<{ display_name: string | null }>("api_update_profile", { p_display_name: displayName });
+}
