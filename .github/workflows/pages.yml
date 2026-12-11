@@ -1,6 +1,8 @@
 name: Zveřejnit appku (GitHub Pages)
 # Každý push do main sestaví frontend a zveřejní ho na https://buvole.github.io/Karavan/
 # Supabase URL a publishable klíč jsou veřejné údaje (k tabulkám nepustí), proto nejsou v secrets.
+# Mapové podklady: výřez ČR z denního buildu Protomaps (data © OpenStreetMap, ODbL) jako jeden
+# soubor PMTiles vedle appky. Cache se obnovuje jednou měsíčně. Nahrazuje tile.openstreetmap.org.
 
 on:
   push:
@@ -24,13 +26,45 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - name: Měsíc pro cache mapy
+        id: month
+        run: echo "m=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - name: Cache mapy ČR
+        id: tiles
+        uses: actions/cache@v4
+        with:
+          path: tiles/cz.pmtiles
+          key: cz-pmtiles-z14-${{ steps.month.outputs.m }}
+      - uses: actions/setup-go@v5
+        if: steps.tiles.outputs.cache-hit != 'true'
+        with: { go-version: stable }
+      - name: Vyříznout mapu ČR z Protomaps
+        if: steps.tiles.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          go install github.com/protomaps/go-pmtiles@latest
+          mkdir -p tiles
+          # denní build se jmenuje YYYYMMDD.pmtiles; vezmeme nejnovější dostupný z posledních 10 dní
+          for i in $(seq 0 10); do
+            D=$(date -u -d "-$i day" +%Y%m%d)
+            if curl -sfI "https://build.protomaps.com/$D.pmtiles" > /dev/null; then BUILD="$D.pmtiles"; break; fi
+          done
+          echo "Build: ${BUILD:?žádný build za 10 dní}"
+          # bbox ČR s malou rezervou, detail do z14 (dál MapLibre zvětšuje)
+          "$(go env GOPATH)/bin/go-pmtiles" extract "https://build.protomaps.com/$BUILD" tiles/cz.pmtiles \
+            --bbox=11.9,48.4,19.0,51.2 --maxzoom=14
+          ls -lh tiles/cz.pmtiles
+          test $(stat -c %s tiles/cz.pmtiles) -lt 950000000
       - name: Sestavit
         working-directory: frontend
         env:
           VITE_BASE: /Karavan/
           VITE_SUPABASE_URL: https://fyjasmvnnqczqedydonq.supabase.co
           VITE_SUPABASE_ANON_KEY: sb_publishable_qGtrho9ev-A7D1Tf0hsdhw_5Qgn1b9E
-        run: npm ci && npm run build && cp dist/index.html dist/404.html
+          VITE_PMTILES_URL: https://buvole.github.io/Karavan/tiles/cz.pmtiles
+        run: |
+          npm ci && npm run build && cp dist/index.html dist/404.html
+          mkdir -p dist/tiles && cp ../tiles/cz.pmtiles dist/tiles/
       - uses: actions/upload-pages-artifact@v3
         with: { path: frontend/dist }
 
