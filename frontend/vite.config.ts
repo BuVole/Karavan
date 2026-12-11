@@ -2,7 +2,11 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
+// VITE_BASE: "/" pro Vercel / vlastní doménu, "/Karavan/" pro GitHub Pages
+const base = process.env.VITE_BASE ?? "/";
+
 export default defineConfig({
+  base,
   plugins: [
     react(),
     VitePWA({
@@ -15,9 +19,10 @@ export default defineConfig({
         theme_color: "#1f3a2e",
         background_color: "#f6f4ee",
         display: "standalone",
-        start_url: "/",
+        start_url: base,
+        scope: base,
         icons: [
-          { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any maskable" },
+          { src: "icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any maskable" },
         ],
       },
       workbox: {

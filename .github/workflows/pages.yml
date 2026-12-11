@@ -1,0 +1,45 @@
+name: Zveřejnit appku (GitHub Pages)
+# Každý push do main sestaví frontend a zveřejní ho na https://buvole.github.io/Karavan/
+# Supabase URL a publishable klíč jsou veřejné údaje (k tabulkám nepustí), proto nejsou v secrets.
+
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Sestavit
+        working-directory: frontend
+        env:
+          VITE_BASE: /Karavan/
+          VITE_SUPABASE_URL: https://fyjasmvnnqczqedydonq.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_qGtrho9ev-A7D1Tf0hsdhw_5Qgn1b9E
+        run: npm ci && npm run build && cp dist/index.html dist/404.html
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: frontend/dist }
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

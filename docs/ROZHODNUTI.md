@@ -95,3 +95,11 @@ Týdenní import nepotřebuje GitHub ani heslo k databázi:
 - a předá je `osm.import_elements()`, což je SQL verze logiky z `pipeline/app/osm_tags.py` a `osm_import.py`.
 
 Na demo datech dávají obě verze shodný výsledek, ověřuje to test. Python importér zůstává pro lokální vývoj a jako ruční záloha v GitHub Actions.
+
+## 12. Dočasně GitHub Pages místo Vercelu
+
+Vercel je připojený k GitHub účtu aleshalouzka-ops, ale repozitář je na účtu BuVole. Propojení vyžaduje ruční krok v okně GitHubu. Do té doby se appka zveřejňuje přes GitHub Pages (`.github/workflows/pages.yml`, base `/Karavan/`).
+
+Přechod na Vercel znamená:
+- import projektu s Root Directory `frontend`,
+- nastavit proměnné `VITE_SUPABASE_*` (`VITE_BASE` nechat prázdné).

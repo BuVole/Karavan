@@ -9,7 +9,8 @@ Webová aplikace (PWA) pro hledání legálních míst k přespání s obytným 
 | Služba | Role |
 |---|---|
 | **GitHub** | Sklad kódu. Co je v `main`, to je pravda. GitHub Actions spouští testy a jednou týdně import z OpenStreetMap. |
-| **Vercel** | Hlídá GitHub. Každou novou verzi sám sestaví (`frontend/`) a zveřejní. Root Directory `frontend`, nastavení je ve `frontend/vercel.json`. |
+| **GitHub Pages** | Teď: workflow `pages.yml` při každém pushi sestaví `frontend/` a zveřejní na https://buvole.github.io/Karavan/. |
+| **Vercel** | Připraveno (`frontend/vercel.json`, Root Directory `frontend`). Chybí jen propojit Vercel s GitHub účtem BuVole. |
 | **Supabase** | Databáze PostgreSQL s PostGIS, přihlašování a potvrzovací e-maily (Supabase Auth). Logika vyhledávání běží přímo v databázi jako funkce `api_*`. |
 
 ```

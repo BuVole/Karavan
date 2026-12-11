@@ -114,7 +114,7 @@ export default function App() {
     <div className="app">
       <header className="top">
         <div className="brand">
-          <img src="/icon.svg" alt="" width={28} height={28} />
+          <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={28} height={28} />
           <span>Stání</span>
           <span className="beta">vývojová verze</span>
         </div>
