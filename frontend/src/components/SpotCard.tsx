@@ -1,3 +1,4 @@
+import { ChevronRight, TriangleAlert, X } from "lucide-react";
 import { FEE, KIND, km } from "../labels";
 import type { SpotListItem } from "../types";
 import LegalityBadge from "./LegalityBadge";
@@ -7,25 +8,29 @@ export default function SpotCard({ spot, hasVehicle, onOpen, onClose }: { spot: 
   return (
     <div className="card" role="dialog" aria-label={spot.name ?? "Místo"}>
       <button className="x" onClick={onClose} aria-label="Zavřít">
-        ×
+        <X size={18} />
       </button>
       <button className="card-body" onClick={onOpen}>
-        <div className="card-title">
-          {spot.name ?? KIND[spot.spot_kind]}
+        <div className="card-kicker">
+          {KIND[spot.spot_kind]}
+          {spot.fee !== "unknown" && <> · {FEE[spot.fee]}</>}
           {spot.is_demo && <span className="demo">DEMO</span>}
         </div>
-        <div className="card-meta">
-          {KIND[spot.spot_kind]}
-          {spot.distance_m != null && ` · ${km(spot.distance_m)}`}
-          {spot.fee !== "unknown" && ` · ${FEE[spot.fee]}`}
-        </div>
-        <LegalityBadge legality={spot.legality_display} verifiedAt={spot.legality_verified_at} />
+        <div className="card-title">{spot.name ?? KIND[spot.spot_kind]}</div>
         <div className="card-row">
-          <ServiceIcons spot={spot} max={3} />
-          {hasVehicle && spot.vehicle_fit === 1 && <span className="warn-sm">limit vozidla neznámý</span>}
-          {spot.full_reports > 0 && <span className="full-sm">dnes hlášeno plno</span>}
+          <LegalityBadge legality={spot.legality_display} verifiedAt={spot.legality_verified_at} compact />
+          {spot.distance_m != null && <span className="dist">{km(spot.distance_m)}</span>}
         </div>
-        <div className="card-more">Detail →</div>
+        <div className="card-row between">
+          <ServiceIcons spot={spot} max={4} />
+          <span className="card-more">Detail <ChevronRight size={16} /></span>
+        </div>
+        {(spot.full_reports > 0 || (hasVehicle && spot.vehicle_fit === 1)) && (
+          <div className="card-flags">
+            {spot.full_reports > 0 && <span className="flag bad"><TriangleAlert size={13} /> dnes hlášeno plno</span>}
+            {hasVehicle && spot.vehicle_fit === 1 && <span className="flag warn">limit vozidla neznámý</span>}
+          </div>
+        )}
       </button>
     </div>
   );

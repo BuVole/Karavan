@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CircleUser, Info, List, LocateFixed, LogOut, Map as MapIcon, X } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { configured, searchSpots, signOut } from "./api";
 import ActionSheet, { type ActionKind } from "./components/ActionSheets";
 import LoginSheet from "./components/LoginSheet";
@@ -136,69 +137,108 @@ export default function App() {
     );
   };
 
+  // výška plovoucí horní lišty -> CSS proměnná (seznam a ovládání mapy pod ní)
+  const chrome = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = chrome.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() =>
+      document.documentElement.style.setProperty("--chrome-h", `${el.getBoundingClientRect().bottom}px`),
+    );
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   return (
     <div className="app">
-      <header className="top">
-        <div className="brand">
-          <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={28} height={28} />
-          <span>Stání</span>
-          <span className="beta">vývojová verze</span>
-        </div>
-        <div className="top-actions">
-          {session ? (
-            <div className="menu-wrap">
-              <button className="btn small" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label="Účet">
-                👤
-              </button>
-              {menu && (
-                <div className="menu" role="menu">
-                  <div className="muted small">{session.user.email}</div>
-                  <button role="menuitem" onClick={() => { signOut(); setMenu(false); setToast("Odhlášeno."); }}>
-                    Odhlásit
-                  </button>
-                </div>
-              )}
-            </div>
-          ) : (
-            <button className="btn small" onClick={() => setLogin({})}>Přihlásit</button>
-          )}
-          <button className="btn small" onClick={locate}>📍 V okolí</button>
-          <button className="btn small" onClick={() => setView(view === "map" ? "list" : "map")}>
-            {view === "map" ? "☰ Seznam" : "🗺 Mapa"}
-          </button>
-        </div>
-      </header>
-
-      <FilterBar filters={filters} onChange={setFilters} onVehicle={() => setVehicleOpen(true)} />
-
-      {!configured && (
-        <div className="banner error">Chybí nastavení Supabase. Doplňte VITE_SUPABASE_URL a VITE_SUPABASE_ANON_KEY (viz README).</div>
-      )}
-      {offline && <div className="banner offline">Jste offline. Offline balíčky regionů přijdou ve fázi 2.</div>}
-      {error && <div className="banner error" onClick={() => setError(null)}>{error}</div>}
-      {clamped && !error && <div className="banner info">Výřez je velký, ukazuji místa kolem středu mapy. Přibližte pro celé okolí.</div>}
-      {vehicleNudge && (
-        <div className="banner info">
-          Jezdíte s karavanem nebo velkým vozem?{" "}
-          <button className="link" onClick={() => { setVehicleOpen(true); setVehicleNudge(false); save("vehicleNudgeDone", true); }}>
-            Zadejte rozměry
-          </button>{" "}
-          <button className="link muted" onClick={() => { setVehicleNudge(false); save("vehicleNudgeDone", true); }}>
-            Teď ne
-          </button>
-        </div>
-      )}
-
-      <main className={`main view-${view}`}>
+      <main className={`main view-${view} ${selectedSpot && !detailId ? "has-card" : ""}`}>
         <MapView
           spots={spots}
           selectedId={selected}
           flyTo={flyTo}
+          me={me}
           onBounds={(b) => setBbox(b)}
           onSelect={(id) => setSelected(id)}
         />
-        {loading && <div className="loading" aria-live="polite">Načítám místa…</div>}
-        <Legend />
+
+        <div className="chrome" ref={chrome}>
+          <header className="top glass">
+            <div className="brand">
+              <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={30} height={30} />
+              <span className="brand-name">Stání</span>
+              <span className="beta">beta</span>
+            </div>
+            <div className="top-actions">
+              <div className="seg-toggle" role="tablist" aria-label="Zobrazení">
+                <button role="tab" aria-selected={view === "map"} className={view === "map" ? "on" : ""} onClick={() => setView("map")}>
+                  <MapIcon size={16} /> <span>Mapa</span>
+                </button>
+                <button role="tab" aria-selected={view === "list"} className={view === "list" ? "on" : ""} onClick={() => setView("list")}>
+                  <List size={16} /> <span>Seznam</span>
+                </button>
+              </div>
+              {session ? (
+                <div className="menu-wrap">
+                  <button className="icon-btn" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label="Účet">
+                    <CircleUser size={20} />
+                  </button>
+                  {menu && (
+                    <div className="menu glass" role="menu">
+                      <div className="menu-email">{session.user.email}</div>
+                      <button role="menuitem" onClick={() => { signOut(); setMenu(false); setToast("Odhlášeno."); }}>
+                        <LogOut size={16} /> Odhlásit
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <button className="pill-btn" onClick={() => setLogin({})}>Přihlásit</button>
+              )}
+            </div>
+          </header>
+
+          <FilterBar filters={filters} onChange={setFilters} onVehicle={() => setVehicleOpen(true)} />
+
+          <div className="banners">
+            {!configured && (
+              <div className="banner error">Chybí nastavení Supabase. Doplňte VITE_SUPABASE_URL a VITE_SUPABASE_ANON_KEY (viz README).</div>
+            )}
+            {offline && <div className="banner offline">Jste offline. Offline balíčky regionů přijdou ve fázi 2.</div>}
+            {error && (
+              <button className="banner error" onClick={() => setError(null)}>
+                <span>{error}</span> <X size={16} />
+              </button>
+            )}
+            {clamped && !error && view === "map" && (
+              <div className="banner info">Velký výřez – ukazuji místa kolem středu. Přibližte pro celé okolí.</div>
+            )}
+            {vehicleNudge && (
+              <div className="banner nudge">
+                <span>Jezdíte s karavanem nebo velkým vozem?</span>
+                <span className="banner-actions">
+                  <button className="pill-btn primary" onClick={() => { setVehicleOpen(true); setVehicleNudge(false); save("vehicleNudgeDone", true); }}>
+                    Zadat rozměry
+                  </button>
+                  <button className="icon-btn sm" aria-label="Teď ne" onClick={() => { setVehicleNudge(false); save("vehicleNudgeDone", true); }}>
+                    <X size={16} />
+                  </button>
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {loading && <div className="loading glass" aria-live="polite"><span className="spinner" /> Načítám místa…</div>}
+
+        {view === "map" && (
+          <div className="fabs">
+            <Legend />
+            <button className="fab" onClick={locate} aria-label="Místa v okolí" title="Místa v okolí">
+              <LocateFixed size={22} />
+            </button>
+          </div>
+        )}
+
         {view === "list" && (
           <SpotList spots={spots} sort={sort} onSort={setSort} onOpen={(s) => { setSelected(s.id); setDetailId(s.id); }} />
         )}
@@ -282,18 +322,23 @@ export default function App() {
 function Legend() {
   const [open, setOpen] = useState(false);
   return (
-    <div className={`legend ${open ? "open" : ""}`}>
-      <button className="btn small" onClick={() => setOpen(!open)} aria-expanded={open}>Legenda</button>
+    <div className="legend">
       {open && (
-        <ul>
-          {Object.entries(LEGALITY).map(([k, v]) => (
-            <li key={k}>
-              <span className="dot" style={{ background: v.color, borderColor: v.stroke }} /> {v.label}
-            </li>
-          ))}
-          <li className="muted small">Průhledný pin = dnes hlášeno plno</li>
-        </ul>
+        <div className="legend-panel glass">
+          <div className="legend-title">Legenda</div>
+          <ul>
+            {Object.entries(LEGALITY).map(([k, v]) => (
+              <li key={k}>
+                <span className="dot" style={{ background: v.color, borderColor: v.stroke }} /> {v.label}
+              </li>
+            ))}
+            <li className="muted small">Průhledný pin = dnes hlášeno plno</li>
+          </ul>
+        </div>
       )}
+      <button className={`fab sm ${open ? "on" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Legenda" title="Legenda">
+        <Info size={20} />
+      </button>
     </div>
   );
 }

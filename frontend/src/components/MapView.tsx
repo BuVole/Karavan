@@ -3,6 +3,7 @@ import type { ExpressionSpecification, StyleSpecification } from "@maplibre/mapl
 import {
   AttributionControl,
   Map as MLMap,
+  Marker,
   NavigationControl,
   ScaleControl,
   addProtocol,
@@ -21,8 +22,9 @@ const PMTILES_URL = import.meta.env.VITE_PMTILES_URL as string | undefined;
 const GLYPHS =
   (import.meta.env.VITE_GLYPHS_URL as string | undefined) ??
   "https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf";
+const DARK = window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
 const SPRITE = (import.meta.env.VITE_SPRITE_URL as string | undefined) ??
-  "https://protomaps.github.io/basemaps-assets/sprites/v4/light";
+  `https://protomaps.github.io/basemaps-assets/sprites/v4/${DARK ? "dark" : "light"}`;
 
 // Uvedení zdroje musí být vidět bez klikání (zadání 4.4, OSMF Attribution Guidelines)
 const OSM_ATTRIBUTION =
@@ -46,7 +48,7 @@ function baseStyle(): StyleSpecification {
       sources: {
         protomaps: { type: "vector", url: `pmtiles://${PMTILES_URL}`, attribution: OSM_ATTRIBUTION },
       },
-      layers: layers("protomaps", namedFlavor("light"), { lang: "cs" }),
+      layers: layers("protomaps", flavor(), { lang: "cs" }),
     };
   }
   // Jen pro lokální vývoj bez vlastního PMTiles. Produkce NESMÍ používat tile.openstreetmap.org
@@ -67,6 +69,13 @@ function baseStyle(): StyleSpecification {
   };
 }
 
+// Klidnější, teplejší podklad, ať vyniknou piny
+function flavor() {
+  const f = namedFlavor(DARK ? "dark" : "light");
+  if (DARK) return { ...f, background: "#0f1512", earth: "#161d19", water: "#1b2a33", park_a: "#18261d", park_b: "#1a2a20", wood_a: "#18261d", wood_b: "#1a2a20" };
+  return { ...f, background: "#eeece6", earth: "#f3f1eb", water: "#b9d8e6", park_a: "#dfead8", park_b: "#d6e5cd", wood_a: "#dce8d4", wood_b: "#d2e2c8", buildings: "#e4e0d6" };
+}
+
 function legalityMatch(prop: "color" | "stroke") {
   return [
     "match",
@@ -80,11 +89,12 @@ interface Props {
   spots: SpotListItem[];
   selectedId: string | null;
   flyTo: { lon: number; lat: number; zoom?: number; key: number } | null;
+  me: { lat: number; lon: number } | null;
   onBounds: (bbox: [number, number, number, number], zoom: number) => void;
   onSelect: (id: string | null) => void;
 }
 
-export default function MapView({ spots, selectedId, flyTo, onBounds, onSelect }: Props) {
+export default function MapView({ spots, selectedId, flyTo, me, onBounds, onSelect }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
   const cb = useRef({ onBounds, onSelect });
@@ -103,8 +113,8 @@ export default function MapView({ spots, selectedId, flyTo, onBounds, onSelect }
     map.current = m;
     if (import.meta.env.DEV) (window as unknown as { __map: MLMap }).__map = m; // ladění v konzoli
     m.addControl(new AttributionControl({ compact: false }), "bottom-left");
-    m.addControl(new NavigationControl({ showCompass: false }), "top-right");
-    m.addControl(new ScaleControl({ unit: "metric" }), "top-right");
+    m.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
+    m.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
 
     const emit = () => {
       const b = m.getBounds();
@@ -126,11 +136,10 @@ export default function MapView({ spots, selectedId, flyTo, onBounds, onSelect }
         source: "spots",
         filter: ["has", "point_count"],
         paint: {
-          "circle-color": "#1f3a2e",
-          "circle-opacity": 0.85,
-          "circle-radius": ["step", ["get", "point_count"], 16, 10, 20, 50, 26],
-          "circle-stroke-width": 2,
-          "circle-stroke-color": "#f6f4ee",
+          "circle-color": ["step", ["get", "point_count"], "#2f6b4f", 10, "#1f5a41", 50, "#164832"],
+          "circle-radius": ["step", ["get", "point_count"], 17, 10, 21, 50, 27],
+          "circle-stroke-width": 3,
+          "circle-stroke-color": "rgba(255,255,255,0.9)",
         },
       });
       m.addLayer({
@@ -138,8 +147,21 @@ export default function MapView({ spots, selectedId, flyTo, onBounds, onSelect }
         type: "symbol",
         source: "spots",
         filter: ["has", "point_count"],
-        layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 13, "text-font": ["Noto Sans Medium"] },
+        layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 13, "text-font": ["Noto Sans Medium"], "text-allow-overlap": true },
         paint: { "text-color": "#ffffff" },
+      });
+      m.addLayer({
+        id: "spot-halo",
+        type: "circle",
+        source: "spots",
+        filter: ["!", ["has", "point_count"]],
+        paint: {
+          "circle-color": "#000",
+          "circle-opacity": 0.18,
+          "circle-blur": 0.8,
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 9, 14, 15],
+          "circle-translate": [0, 2],
+        },
       });
       m.addLayer({
         id: "spot",
@@ -149,8 +171,8 @@ export default function MapView({ spots, selectedId, flyTo, onBounds, onSelect }
         paint: {
           "circle-color": legalityMatch("color"),
           "circle-stroke-color": legalityMatch("stroke"),
-          "circle-stroke-width": ["case", ["==", ["get", "id"], ""], 5, 2.5],
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 6, 14, 10],
+          "circle-stroke-width": ["case", ["==", ["get", "id"], ""], 5, 3],
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 7, 14, 11],
           // dnes hlášeno plno -> průhlednější
           "circle-opacity": ["case", [">", ["get", "full_reports"], 0], 0.55, 1],
         },
@@ -197,8 +219,28 @@ export default function MapView({ spots, selectedId, flyTo, onBounds, onSelect }
   useEffect(() => {
     const m = map.current;
     if (!m?.getLayer("spot")) return;
-    m.setPaintProperty("spot", "circle-stroke-width", ["case", ["==", ["get", "id"], selectedId ?? ""], 5, 2.5]);
+    m.setPaintProperty("spot", "circle-stroke-width", ["case", ["==", ["get", "id"], selectedId ?? ""], 5, 3]);
+    m.setPaintProperty("spot", "circle-radius", ["interpolate", ["linear"], ["zoom"],
+      7, ["case", ["==", ["get", "id"], selectedId ?? ""], 10, 7],
+      14, ["case", ["==", ["get", "id"], selectedId ?? ""], 15, 11]]);
   }, [selectedId]);
+
+  // modrá tečka „jsem tady“ (poloha jen v paměti)
+  const meMarker = useRef<Marker | null>(null);
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    if (!me) {
+      meMarker.current?.remove();
+      meMarker.current = null;
+      return;
+    }
+    if (!meMarker.current) {
+      const dot = document.createElement("div");
+      dot.className = "me-dot";
+      meMarker.current = new Marker({ element: dot }).setLngLat([me.lon, me.lat]).addTo(m);
+    } else meMarker.current.setLngLat([me.lon, me.lat]);
+  }, [me]);
 
   useEffect(() => {
     if (flyTo && map.current) map.current.flyTo({ center: [flyTo.lon, flyTo.lat], zoom: flyTo.zoom ?? 11 });

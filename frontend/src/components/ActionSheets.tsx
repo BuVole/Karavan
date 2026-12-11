@@ -66,13 +66,13 @@ export default function ActionSheet({ kind, spotId, spotName, loggedIn, onClose,
         {kind === "occupancy" && (
           <div className="big-choices">
             {([
-              ["full", "🔴 Plno"],
-              ["some_free", "🟡 Pár míst volných"],
-              ["empty", "🟢 Skoro prázdno"],
+              ["full", "Plno"],
+              ["some_free", "Pár míst volných"],
+              ["empty", "Skoro prázdno"],
             ] as const).map(([s, label]) => (
-              <button key={s} className="btn big" disabled={busy}
+              <button key={s} className={`btn big occ occ-${s}`} disabled={busy}
                 onClick={() => run(async () => { await reportOccupancy(spotId, s); return "Díky, hlášení platí dalších 12–24 hodin."; })}>
-                {label}
+                <span className="occ-dot" /> {label}
               </button>
             ))}
           </div>

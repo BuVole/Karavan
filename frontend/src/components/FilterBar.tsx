@@ -1,3 +1,5 @@
+import { Caravan, ShieldCheck } from "lucide-react";
+import { SvcIcon } from "../icons";
 import { SERVICE_FILTERS } from "../labels";
 import type { Filters, ServiceKey } from "../types";
 
@@ -30,11 +32,11 @@ export default function FilterBar({ filters, onChange, onVehicle }: Props) {
             aria-pressed={filters.services.includes(s.key)}
             onClick={() => toggle(s.key)}
           >
-            <span aria-hidden>{s.icon}</span> {s.label}
+            <SvcIcon k={s.key} size={15} /> {s.label}
           </button>
         ))}
         <button className={`chip vehicle ${v ? "on" : ""}`} onClick={onVehicle} aria-pressed={!!v}>
-          <span aria-hidden>🚐</span> {vehLabel}
+          <Caravan size={16} aria-hidden /> {vehLabel}
         </button>
         <button
           className={`chip ${filters.legality === "allowed" ? "on" : ""}`}
@@ -44,7 +46,7 @@ export default function FilterBar({ filters, onChange, onVehicle }: Props) {
           }
           title="Skryje místa, u kterých legalitu nevíme"
         >
-          <span aria-hidden>✅</span> Jen přespání povoleno
+          <ShieldCheck size={15} aria-hidden /> Jen povolené přespání
         </button>
       </div>
     </div>

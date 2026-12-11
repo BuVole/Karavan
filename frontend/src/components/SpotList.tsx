@@ -1,3 +1,4 @@
+import { ChevronRight, SearchX } from "lucide-react";
 import { KIND, km } from "../labels";
 import type { SpotListItem } from "../types";
 import LegalityBadge from "./LegalityBadge";
@@ -22,26 +23,39 @@ export default function SpotList({
   return (
     <div className="list">
       <div className="list-head">
-        <span>{spots.length} míst ve výřezu</span>
-        <select value={sort} onChange={(e) => onSort(e.target.value as "distance" | "freshness")} aria-label="Řazení">
-          <option value="distance">Podle vzdálenosti</option>
-          <option value="freshness">Podle čerstvosti</option>
-        </select>
+        <span><b>{spots.length}</b> míst ve výřezu</span>
+        <div className="seg-toggle sm" role="radiogroup" aria-label="Řazení">
+          <button role="radio" aria-checked={sort === "distance"} className={sort === "distance" ? "on" : ""} onClick={() => onSort("distance")}>Nejblíž</button>
+          <button role="radio" aria-checked={sort === "freshness"} className={sort === "freshness" ? "on" : ""} onClick={() => onSort("freshness")}>Nejčerstvější</button>
+        </div>
       </div>
-      {sorted.map((s) => (
-        <button key={s.id} className="list-item" onClick={() => onOpen(s)}>
-          <div className="card-title">
-            {s.name ?? KIND[s.spot_kind]} {s.is_demo && <span className="demo">DEMO</span>}
-          </div>
-          <div className="card-meta">
-            {KIND[s.spot_kind]}
-            {s.distance_m != null && ` · ${km(s.distance_m)}`}
-          </div>
-          <LegalityBadge legality={s.legality_display} verifiedAt={s.legality_verified_at} />
-          <ServiceIcons spot={s} max={4} />
-        </button>
-      ))}
-      {spots.length === 0 && <p className="muted pad">Ve výřezu nic neodpovídá filtrům. Zkuste oddálit mapu nebo vypnout některý filtr.</p>}
+      <div className="list-items">
+        {sorted.map((s) => (
+          <button key={s.id} className="list-item" onClick={() => onOpen(s)}>
+            <span className="li-dot" data-l={s.legality_display} />
+            <span className="li-main">
+              <span className="card-kicker">
+                {KIND[s.spot_kind]}
+                {s.distance_m != null && ` · ${km(s.distance_m)}`}
+                {s.is_demo && <span className="demo">DEMO</span>}
+              </span>
+              <span className="card-title">{s.name ?? KIND[s.spot_kind]}</span>
+              <span className="card-row">
+                <LegalityBadge legality={s.legality_display} verifiedAt={s.legality_verified_at} compact />
+                <ServiceIcons spot={s} max={4} />
+              </span>
+            </span>
+            <ChevronRight size={18} className="li-chev" />
+          </button>
+        ))}
+      </div>
+      {spots.length === 0 && (
+        <div className="empty">
+          <SearchX size={32} />
+          <p>Ve výřezu nic neodpovídá filtrům.</p>
+          <p className="muted small">Zkuste oddálit mapu nebo vypnout některý filtr.</p>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,4 +1,6 @@
+import { ArrowLeft, CalendarCheck, Caravan, ExternalLink, Flag, LifeBuoy, Navigation, Star, TriangleAlert, Users } from "lucide-react";
 import { useEffect, useState } from "react";
+import { SvcIcon } from "../icons";
 import { planB, spotDetail } from "../api";
 import { FEE, KIND, LEGALITY, SERVICE_COLS, SOURCE, SVC_LABEL, difference, freshnessHint, km, vehicleCheck, verifiedText } from "../labels";
 import type { Alternative, Filters, SpotDetail as Detail, SpotListItem } from "../types";
@@ -45,7 +47,7 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
   };
 
   if (err) return <Shell onClose={onClose}><p className="error">{err}</p></Shell>;
-  if (!d) return <Shell onClose={onClose}><p className="muted">Načítám…</p></Shell>;
+  if (!d) return <Shell onClose={onClose}><div className="skeleton"><i /><i /><i /><i /></div></Shell>;
 
   const hint = freshnessHint(d.freshness_score, d.legality_verified_at ?? d.freshness_at);
   const limits = [
@@ -61,40 +63,43 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
   return (
     <Shell onClose={onClose} title={d.name ?? KIND[d.spot_kind]}>
       <div className="detail-head">
-        <div className="muted">
+        <div className="card-kicker">
           {KIND[d.spot_kind]} · {FEE[d.fee]}
           {d.price_note && ` (${d.price_note})`}
           {d.is_demo && <span className="demo">DEMO – vymyšlené místo</span>}
         </div>
+        <h1 className="detail-title">{d.name ?? KIND[d.spot_kind]}</h1>
         <LegalityBadge legality={d.legality_display} verifiedAt={d.legality_verified_at} />
         {d.legality_display === "osm_hint" && (
           <p className="note">Údaj vychází z tagu v OpenStreetMap. Nikdo ho zatím neověřil na místě.</p>
         )}
         {d.legality_note && <p className="note">{d.legality_note}</p>}
         {hint && <p className={d.freshness_score < 50 ? "warn" : "ok"}>{hint}</p>}
-        <p className="disclaimer">{d.disclaimer}</p>
       </div>
 
       {full && (
         <div className="alert">
-          Za posledních 24 h nahlášeno {full.n}× „je plno“.{" "}
-          <button className="link" onClick={() => openPlanB()}>Najít plán B</button>
+          <TriangleAlert size={18} />
+          <span>Za posledních 24 h nahlášeno {full.n}× „je plno“.</span>
+          <button className="pill-btn" onClick={() => openPlanB()}>Plán B</button>
         </div>
       )}
 
-      <div className="actions-row">
-        <a className="btn primary" href={`https://mapy.com/fnc/v1/route?end=${d.lon},${d.lat}&routeType=car_fast`} target="_blank" rel="noopener">
-          Navigovat (Mapy.com)
+      <div className="nav-actions">
+        <a className="btn primary big" href={`https://mapy.com/fnc/v1/route?end=${d.lon},${d.lat}&routeType=car_fast`} target="_blank" rel="noopener">
+          <Navigation size={18} /> Navigovat
         </a>
-        <a className="btn" href={`https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lon}`} target="_blank" rel="noopener">
-          Google
-        </a>
-        <a className="btn" href={`geo:${d.lat},${d.lon}`}>Jiná appka</a>
-        <button className="btn" onClick={() => openPlanB()} disabled={offline} title={offline ? "Plán B offline přijde s offline balíčky" : ""}>
-          Plán B
-        </button>
+        <div className="nav-secondary">
+          <a className="btn" href={`https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lon}`} target="_blank" rel="noopener">
+            Google Maps <ExternalLink size={14} />
+          </a>
+          <a className="btn" href={`geo:${d.lat},${d.lon}`}>Jiná appka</a>
+          <button className="btn" onClick={() => openPlanB()} disabled={offline} title={offline ? "Plán B offline přijde s offline balíčky" : ""}>
+            <LifeBuoy size={16} /> Plán B
+          </button>
+        </div>
+        <p className="muted small">Navigovat otevře Mapy.com. Běžná navigace nezná výšku ani hmotnost vozu – sledujte značení.</p>
       </div>
-      <p className="muted small">Běžná navigace nezná výšku ani hmotnost vozu. Sledujte značení.</p>
 
       {alts && (
         <section>
@@ -116,18 +121,20 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
       )}
 
       <section>
-        <h3>Vozidlo</h3>
-        <ul className="kv">
-          <li>
-            Obytný vůz: <b>{SVC_LABEL[d.allows_motorhome]}</b> · Karavan za autem: <b>{SVC_LABEL[d.allows_caravan]}</b>
-          </li>
+        <h3><Caravan size={18} /> Vozidlo</h3>
+        <div className="allow-row">
+          <span>Obytný vůz <b>{SVC_LABEL[d.allows_motorhome]}</b></span>
+          <span>Karavan za autem <b>{SVC_LABEL[d.allows_caravan]}</b></span>
+          {d.maxstay_hours && <span>Max. pobyt <b>{d.maxstay_hours} h</b></span>}
+        </div>
+        <div className="limits">
           {limits.map(([label, val, unit]) => (
-            <li key={label}>
-              {label}: <b>{val != null ? `max ${String(val).replace(".", ",")} ${unit}` : "limit neznámý"}</b>
-            </li>
+            <div key={label} className={`limit ${val == null ? "unk" : ""}`}>
+              <small>{label}</small>
+              <b>{val != null ? `${String(val).replace(".", ",")} ${unit}` : "?"}</b>
+            </div>
           ))}
-          {d.maxstay_hours && <li>Max. pobyt: <b>{d.maxstay_hours} h</b></li>}
-        </ul>
+        </div>
         {checks.length > 0 && (
           <ul className="vehcheck">
             {checks.map((c) => (
@@ -140,19 +147,20 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
 
       <section>
         <h3>Služby</h3>
-        <ul className="svc-list">
-          {SERVICE_COLS.map(([k, label, icon]) => (
-            <li key={k} className={`svc-${d[k]}`}>
-              <span aria-hidden>{icon}</span> {label}: <b>{SVC_LABEL[d[k]]}</b>
-              {src(k) && <small className="src"> · {src(k)}</small>}
+        <ul className="svc-grid">
+          {SERVICE_COLS.map(([k, label]) => (
+            <li key={k} className={`svc-tile svc-${d[k]}`} title={src(k) ? `Zdroj: ${src(k)}` : undefined}>
+              <SvcIcon k={k} size={20} />
+              <span>{label}</span>
+              <b>{SVC_LABEL[d[k]]}</b>
             </li>
           ))}
         </ul>
-        {d.opening_hours && <p>Otevírací doba: {d.opening_hours} {src("opening_hours") && <small className="src">· {src("opening_hours")}</small>}</p>}
+        {d.opening_hours && <p className="small">Otevírací doba: {d.opening_hours} {src("opening_hours") && <small className="src">· {src("opening_hours")}</small>}</p>}
       </section>
 
       <section>
-        <h3>Bezpečnost (12 měsíců)</h3>
+        <h3>Bezpečnost <span className="h-sub">12 měsíců</span></h3>
         {d.safety_12m.length ? (
           <ul className="kv">
             {d.safety_12m.map((s) => (
@@ -172,13 +180,13 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
       </section>
 
       <section>
-        <h3>Recenze (12 měsíců)</h3>
+        <h3>Recenze <span className="h-sub">12 měsíců</span></h3>
         {d.reviews.length ? (
           d.reviews.map((r) => (
             <div key={r.id} className="review">
-              <div>
-                {"★".repeat(r.rating)}
-                {"☆".repeat(5 - r.rating)} <span className="muted">{r.author} · {new Date(r.created_at).toLocaleDateString("cs-CZ")}</span>
+              <div className="review-head">
+                <span className="stars-ro" aria-label={`${r.rating} z 5`}>{"★".repeat(r.rating)}<span>{"★".repeat(5 - r.rating)}</span></span>
+                <span className="muted small">{r.author} · {new Date(r.created_at).toLocaleDateString("cs-CZ")}</span>
               </div>
               {r.body && <p>{r.body}</p>}
             </div>
@@ -190,16 +198,17 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
 
       <section>
         <h3>Přidat informaci</h3>
-        <div className="actions-row">
+        <div className="contrib">
           {([
-            ["occupancy", "🚐 Jak je obsazeno"],
-            ["visit", "✅ Byl/a jsem tu"],
-            ["review", "★ Recenze"],
-            ["report", "⚠️ Nahlásit problém"],
-          ] as const).map(([k, t]) => (
-            <button key={k} className="btn" disabled={offline}
+            ["occupancy", Users, "Obsazenost"],
+            ["visit", CalendarCheck, "Byl/a jsem tu"],
+            ["review", Star, "Recenze"],
+            ["report", Flag, "Problém"],
+          ] as const).map(([k, I, t]) => (
+            <button key={k} className="contrib-btn" disabled={offline}
               onClick={() => onAction(k, { id: d.id, name: d.name ?? KIND[d.spot_kind] })}>
-              {t}
+              <I size={20} />
+              <span>{t}</span>
             </button>
           ))}
         </div>
@@ -213,6 +222,8 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
           <p className="muted small">{d.rules.disclaimer}</p>
         </section>
       )}
+
+      <p className="disclaimer">{d.disclaimer}</p>
 
       <section>
         <h3>Zdroje dat</h3>
@@ -234,8 +245,8 @@ function Shell({ children, onClose, title }: { children: React.ReactNode; onClos
   return (
     <aside className="detail" role="dialog" aria-label={title ?? "Detail místa"}>
       <header>
-        <h2>{title ?? ""}</h2>
-        <button className="x" onClick={onClose} aria-label="Zavřít">×</button>
+        <button className="icon-btn" onClick={onClose} aria-label="Zpět na mapu"><ArrowLeft size={20} /></button>
+        <span className="detail-bar-title">{title ?? ""}</span>
       </header>
       <div className="detail-scroll">{children}</div>
     </aside>
