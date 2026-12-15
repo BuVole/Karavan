@@ -28,7 +28,7 @@ const SPRITE = (import.meta.env.VITE_SPRITE_URL as string | undefined) ??
 
 // Uvedení zdroje musí být vidět bez klikání (zadání 4.4, OSMF Attribution Guidelines)
 const OSM_ATTRIBUTION =
-  'Mapová data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, dostupná pod ODbL';
+  'Mapová data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, dostupná pod ODbL · Ubytovací zařízení © ČSÚ (CC BY 4.0)';
 
 // MapLibre 6 v bundleru: worker musí mít explicitní URL, jinak se mapa nenačte
 setWorkerUrl(workerUrl);

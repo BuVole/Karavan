@@ -1,9 +1,10 @@
-"""Generuje pohled spot_effective do supabase/migrations/20261211000008_view_merged.sql (sekce mezi značkami).
+"""Generuje pohled spot_effective do supabase/migrations/20261215000010_view_official.sql.
 
-Historická verze v 20261130000002_views.sql zůstává beze změny (už je nasazená).
+Starší verze (20261130000002_views.sql, 20261211000008_view_merged.sql) zůstávají beze změny (už jsou nasazené).
 
 Pohled spot_effective skládá atributy za běhu z vrstev v pořadí přednosti:
   app.spot_overlay (redakce / moderované úpravy)  >  partner.listings (jen zapnutí partneři)  >  osm.objects
+  >  official.objects (registr ČSÚ – jen doplňuje, co ostatní neznají)
 U každého pole vrací i <pole>_src, aby UI ukázalo, odkud údaj je (princip provenance).
 Spustit: python3 scripts/gen_views.py
 """
@@ -17,7 +18,7 @@ ENUM = {  # sloupec -> hodnota znamenající "nevím"
     "laundry": "unknown", "toilets": "unknown", "showers": "unknown",
     "wifi": "unknown", "waste_bins": "unknown", "shop": "unknown", "pets": "unknown",
 }
-LAYERS = [("ov", "editorial"), ("pl", "partner"), ("oo", "osm")]
+LAYERS = [("ov", "editorial"), ("pl", "partner"), ("oo", "osm"), ("rg", "official")]
 
 
 def col(name: str, unknown: str | None) -> str:
@@ -88,6 +89,11 @@ left join lateral (
   from osm.objects o
   where o.spot_id = s.id and o.gone_at is null
 ) oo on true
+left join lateral (
+  -- registr ČSÚ: nejnovější živý záznam místa
+  select o.* from official.objects o
+  where o.spot_id = s.id and o.gone_at is null order by o.last_seen_at desc limit 1
+) rg on true
 left join app.spot_legality lg on lg.spot_id = s.id and lg.is_current
 left join lateral (
   select nullif(greatest(
@@ -109,11 +115,13 @@ create or replace function svc_ok(v svc) returns boolean language sql immutable 
 $$;
 """
 
-START, END = "-- >>> GENEROVANY POHLED (scripts/gen_views.py)", "-- <<< GENEROVANY POHLED"
-out = Path(__file__).resolve().parent.parent / "supabase" / "migrations" / "20261211000008_view_merged.sql"
+out = Path(__file__).resolve().parent.parent / "supabase" / "migrations" / "20261215000010_view_official.sql"
 body = sql.split("create or replace view spot_effective as", 1)[1].split("-- Služba se počítá", 1)[0].rstrip()
-block = f"{START}\ncreate or replace view spot_effective as{body}\n{END}"
-text = out.read_text()
-a, b = text.index(START), text.index(END) + len(END)
-out.write_text(text[:a] + block + text[b:])
+out.write_text(
+    "-- GENEROVÁNO scripts/gen_views.py, needitovat ručně\n"
+    "-- spot_effective s vrstvou oficiálního registru (ČSÚ) s nejnižší předností\n"
+    "set search_path = public, extensions;\n\n"
+    f"create or replace view spot_effective as{body}\n\n"
+    "alter view spot_effective set (security_invoker = true);\n"
+    "revoke all on spot_effective from anon, authenticated;\n")
 print(f"zapsáno {out}")

@@ -376,3 +376,61 @@ def test_auto_merge_combines_and_redirects(anon, db):
 def test_auto_merge_skips_different_names(anon, db):
     _q(db, "select auto_merge_duplicates()")
     assert "DEMO Kemp 1" in names(anon.rpc("api_search_spots", p_bbox=BBOX, p_legality="all"))
+
+
+# ---------------------------------------------------------------- registr ČSÚ (vrstva official)
+def _feat(pagina, name, kat, pocmis, x, y, sezona="Letní provoz"):
+    return {"attributes": {"pagina": pagina, "nazev_uz": name, "kat": kat, "pocmis": pocmis,
+                           "sezona": sezona, "pocluz": "51 až 100", "obec_uz": "Test"},
+            "geometry": {"x": x, "y": y}}
+
+
+CSU = [
+    _feat(9000001, "ATC DEMO U ŘEKY", "Kemp", "11 až 50", 13.95800, 48.92550),   # u „DEMO Kemp 1“ -> napojit
+    _feat(9000002, "KEMP NOVÝ NA SKÁLE", "Kemp", "51 až 100", 14.60000, 48.70000),  # nové místo
+    _feat(9000003, "PENZION POD LESEM", "Penzion", "10 a méně", 14.65000, 48.72000),  # penzion s místy
+    _feat(9000004, "HOTEL BEZ MÍST", "Hotel ***", "žádné", 14.70000, 48.74000),     # přeskočit
+]
+
+
+def test_csu_nice_name(db):
+    assert _q(db, "select official.nice_name('ATC KOKOŘÍN')") == "ATC Kokořín"
+    assert _q(db, "select official.nice_name('KEMP NA SKÁLE U HRADU')") == "Kemp na Skále u Hradu"
+    assert _q(db, "select official.nice_name('Kemp Lipno')") == "Kemp Lipno"
+
+
+def test_csu_import(db, anon):
+    with db.cursor() as cur:
+        cur.execute("select official.import_csu(%s, 1, true)", (Jsonb(CSU),))
+        st = cur.fetchone()[0]
+    assert st == {"rows": 3, "new_spots": 2, "linked": 1, "gone": 0}
+    # OSM název má přednost, registr jen doplní
+    linked = anon.rpc("api_search_spots", p_bbox=[13.9, 48.9, 14.0, 48.95])
+    assert "DEMO Kemp 1" in names(linked) and "ATC Demo u Řeky" not in names(linked)
+    new = anon.rpc("api_search_spots", p_bbox=[14.55, 48.65, 14.75, 48.76])
+    assert {"Kemp Nový na Skále", "Penzion pod Lesem"} <= names(new)
+    assert "Hotel bez Míst" not in names(new)
+    sid = next(i["id"] for i in new["items"] if i["name"] == "Kemp Nový na Skále")
+    d = anon.rpc("api_spot_detail", p_id=sid)
+    assert d["allows_caravan"] == "yes" and d["opening_hours"] == "Letní provoz"
+    assert d["legality_display"] == "unknown"
+    assert any(s["license"].startswith("CC BY 4.0") for s in d["sources"])
+    # opakovaný import je idempotentní
+    with db.cursor() as cur:
+        cur.execute("select official.import_csu(%s, 2, true)", (Jsonb(CSU),))
+        assert cur.fetchone()[0]["new_spots"] == 0
+
+
+def test_csu_gone_archives_only_registry_spots(db, anon):
+    with db.cursor() as cur:
+        cur.execute("select official.import_csu(%s, 3, true)", (Jsonb(CSU[:1]),))
+        assert cur.fetchone()[0]["gone"] == 2
+    left = anon.rpc("api_search_spots", p_bbox=[14.55, 48.65, 14.75, 48.76])
+    assert not {"Kemp Nový na Skále", "Penzion pod Lesem"} & names(left)
+    still = anon.rpc("api_search_spots", p_bbox=[13.9, 48.9, 14.0, 48.95])
+    assert "DEMO Kemp 1" in names(still)
+
+
+def test_csu_import_not_callable_by_anon(anon):
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        anon.rpc("official.import_csu", features=Jsonb([]), p_run=1, p_final=True)

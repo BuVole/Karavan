@@ -123,3 +123,7 @@ Při sloučení:
 První běh: 967 parkovišť archivováno, 19 duplicit sloučeno, zůstává 1 312 míst.
 
 14. **Mapový podklad** – vlastní výřez ČR (Protomaps, z0–13, ~540 MB) se při každém nasazení Pages stáhne z denního buildu Protomaps (cache 1 měsíc) a publikuje jako `tiles/cz.pmtiles`. Nad z13 MapLibre jen zvětšuje. Žádná závislost na tile.openstreetmap.org. Limit GitHub Pages je 1 GB, proto ne z14 (~1 GB).
+
+15. **Registr ubytovacích zařízení ČSÚ** – druhý datový zdroj vedle OSM. Dataset „Hromadná ubytovací zařízení (adresní body)“ (data.gov.cz, CC BY 4.0, bez zvláštního práva k databázi) se stahuje 1. den v měsíci přímo v Supabase (`official.import_from_csu`, pg_cron). Bereme kempy a zařízení s místy pro karavany a stany (~790). Vrstva `official.objects` má **nejnižší přednost** – OSM i redakce ji vždy přebijí; slouží k doplnění chybějících míst. Záznam do 300 m od existujícího kempu se napojí na něj; jinak vznikne nové místo s legalitou „neznámo“ (registr nic neříká o pravidlech přespání). Když OSM později stejný kemp přidá, místo z registru se sloučí do OSM místa. První běh: 347 napojeno, 441 nových míst. Do OSM exportu se data ČSÚ nedostávají. Zdroj je uveden v mapě i v detailu místa.
+
+16. **Zdroje, které nepoužíváme**: park4night, Campercontact, Stellplatz.info, ADAC/Pincamp, promobil, Mapy.com – podmínky zakazují přebírání obsahu bez souhlasu; jen případná smluvní spolupráce (vrstva `partner`).

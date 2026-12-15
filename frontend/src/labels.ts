@@ -48,7 +48,7 @@ export const SOURCE: Record<string, string> = {
   osm: "OpenStreetMap",
   partner: "Partner",
   editorial: "Redakce",
-  official: "Oficiální seznam",
+  official: "Registr ČSÚ",
   user: "Uživatel",
 };
 
