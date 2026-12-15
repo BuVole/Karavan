@@ -76,6 +76,40 @@ function flavor() {
   return { ...f, background: "#eeece6", earth: "#f3f1eb", water: "#b9d8e6", park_a: "#dfead8", park_b: "#d6e5cd", wood_a: "#dce8d4", wood_b: "#d2e2c8", buildings: "#e4e0d6" };
 }
 
+// Záloha, když se vlastní PMTiles nenačtou (výpadek, starý prohlížeč, problém s Range požadavky).
+// OpenFreeMap: zdarma, bez klíče, povolené i komerční užití (openfreemap.org).
+const FALLBACK_STYLE = `https://tiles.openfreemap.org/styles/${DARK ? "dark" : "positron"}`;
+const FALLBACK_ATTR =
+  '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © OpenMapTiles · ' + "Data © OpenStreetMap";
+
+async function useFallbackBasemap(m: MLMap) {
+  const st = (await fetch(FALLBACK_STYLE).then((r) => r.json())) as StyleSpecification;
+  const own = new Set(["spot-halo", "spot", "clusters", "cluster-count"]);
+  for (const l of [...(m.getStyle().layers ?? [])]) if (!own.has(l.id)) m.removeLayer(l.id);
+  if (m.getSource("protomaps")) m.removeSource("protomaps");
+  for (const [id, src] of Object.entries(st.sources)) {
+    const s = { ...src } as Record<string, unknown>;
+    if (s.type === "vector") s.attribution = FALLBACK_ATTR;
+    if (!m.getSource(id)) m.addSource(id, s as never);
+  }
+  const before = m.getLayer("spot-halo") ? "spot-halo" : m.getLayer("clusters") ? "clusters" : undefined;
+  for (const l of st.layers) {
+    const layer = { ...l } as Record<string, unknown>;
+    const layout = { ...((layer.layout as Record<string, unknown>) ?? {}) };
+    // písma bereme z našich glyphů, ikony podkladu vynecháme (jiný sprite)
+    if ("text-font" in layout) layout["text-font"] = ["Noto Sans Regular"];
+    if ("icon-image" in layout) delete layout["icon-image"];
+    layer.layout = layout;
+    if (layer.type === "symbol" && !("text-field" in layout)) continue;
+    try {
+      m.addLayer(layer as never, before);
+    } catch {
+      /* vrstvu, kterou nejde přidat, přeskočíme */
+    }
+  }
+  console.warn("[Stání] Vlastní mapový podklad se nenačetl, použita záloha OpenFreeMap.");
+}
+
 function legalityMatch(prop: "color" | "stroke") {
   return [
     "match",
@@ -116,6 +150,24 @@ export default function MapView({ spots, selectedId, flyTo, me, onBounds, onSele
     m.addControl(new AttributionControl({ compact: false }), "bottom-left");
     m.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
     m.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
+
+    // hlídač podkladu: když do 8 s nepřijde žádná dlaždice vlastního podkladu, přepnout na zálohu
+    let fellBack = false;
+    const fallback = () => {
+      if (fellBack || !PMTILES_URL) return;
+      fellBack = true;
+      useFallbackBasemap(m).catch((e) => console.error("[Stání] záloha podkladu selhala", e));
+    };
+    // ?podklad=zaloha vynutí zálohu (diagnostika)
+    if (new URLSearchParams(location.search).get("podklad") === "zaloha") m.once("load", fallback);
+    const watchdog = window.setTimeout(() => {
+      if (!m.getSource("protomaps")) return;
+      if (m.querySourceFeatures("protomaps", { sourceLayer: "earth" }).length === 0) fallback();
+    }, 8000);
+    m.on("error", (e) => {
+      const sid = (e as unknown as { sourceId?: string }).sourceId;
+      if (sid === "protomaps") fallback();
+    });
 
     const emit = () => {
       const b = m.getBounds();
@@ -200,7 +252,10 @@ export default function MapView({ spots, selectedId, flyTo, me, onBounds, onSele
       emit();
     });
     m.on("moveend", emit);
-    return () => m.remove();
+    return () => {
+      window.clearTimeout(watchdog);
+      m.remove();
+    };
   }, []);
 
   useEffect(() => {
