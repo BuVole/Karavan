@@ -1,4 +1,4 @@
-"""Generuje pohled spot_effective do supabase/migrations/20261218000015_view_ai.sql.
+"""Generuje pohled spot_effective do supabase/migrations/20261218000022_view_derived.sql.
 
 Starší verze (20261130000002_views.sql, 20261211000008_view_merged.sql) zůstávají beze změny (už jsou nasazené).
 
@@ -21,12 +21,24 @@ ENUM = {  # sloupec -> hodnota znamenající "nevím"
 LAYERS = [("ov", "editorial"), ("pl", "partner"), ("oo", "osm"), ("ai", "ai"), ("rg", "official")]
 
 
+# Odvozené hodnoty (poslední záchrana, když žádná vrstva nic neví), zdroj 'derived':
+#  kemp / stání, kam smí karavan, bere i obytné vozy (ROZHODNUTI.md bod 26)
+_CARAVAN_YES = "coalesce(" + ", ".join(f"nullif({a}.allows_caravan, 'unknown')" for a, _ in LAYERS) + ") = 'yes'"
+DERIVED = {
+    "allows_motorhome": f"case when {_CARAVAN_YES} and s.spot_kind in ('campsite','caravan_site','aire') then 'yes'::tri end",
+}
+
+
 def col(name: str, unknown: str | None) -> str:
     def val(alias):
         return f"nullif({alias}.{name}, '{unknown}')" if unknown else f"{alias}.{name}"
-    value = "coalesce(" + ", ".join(val(a) for a, _ in LAYERS)
+    parts = [val(a) for a, _ in LAYERS] + ([DERIVED[name]] if name in DERIVED else [])
+    value = "coalesce(" + ", ".join(parts)
     value += f", '{unknown}')" if unknown else ")"
-    src = "case " + " ".join(f"when {val(a)} is not null then '{k}'" for a, k in LAYERS) + " end"
+    srcs = [f"when {val(a)} is not null then '{k}'" for a, k in LAYERS]
+    if name in DERIVED:
+        srcs.append(f"when {DERIVED[name]} is not null then 'derived'")
+    src = "case " + " ".join(srcs) + " end"
     return f"  {value} as {name},\n  {src} as {name}_src"
 
 
@@ -116,11 +128,11 @@ create or replace function svc_ok(v svc) returns boolean language sql immutable 
 $$;
 """
 
-out = Path(__file__).resolve().parent.parent / "supabase" / "migrations" / "20261218000015_view_ai.sql"
+out = Path(__file__).resolve().parent.parent / "supabase" / "migrations" / "20261218000022_view_derived.sql"
 body = sql.split("create or replace view spot_effective as", 1)[1].split("-- Služba se počítá", 1)[0].rstrip()
 out.write_text(
     "-- GENEROVÁNO scripts/gen_views.py, needitovat ručně\n"
-    "-- spot_effective: vrstvy redakce > partner > OSM > AI (web) > registr ČSÚ\n"
+    "-- spot_effective: vrstvy redakce > partner > OSM > AI (web) > registr ČSÚ > odvozené\n"
     "set search_path = public, extensions;\n\n"
     f"create or replace view spot_effective as{body}\n\n"
     "alter view spot_effective set (security_invoker = true);\n"

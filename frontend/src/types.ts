@@ -57,6 +57,12 @@ export interface SpotInfo {
   capacity?: string; capacity_caravans?: string; reservation?: string; power_supply?: string;
   swimming_pool?: string; playground?: string; bbq?: string; restaurant?: string;
   csu_category?: string; csu_pitches?: string; csu_beds?: string; csu_season?: string;
+  road_limits?: RoadLimit[];
+}
+
+export interface RoadLimit {
+  kind: "height" | "weight" | "width" | "length";
+  value: number; distance_m: number; highway: string | null; name: string | null;
 }
 
 export interface Nearby {

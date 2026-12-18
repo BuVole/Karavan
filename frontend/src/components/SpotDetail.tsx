@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { SvcIcon } from "../icons";
 import { InfoSection, NearbySection, PhotosSection } from "./DetailExtras";
 import { planB, spotDetail } from "../api";
+const ROAD_LABEL = { height: "Výška", weight: "Hmotnost", width: "Šířka", length: "Délka" } as const;
 import { FEE, KIND, LEGALITY, SERVICE_COLS, SOURCE, SVC_LABEL, difference, freshnessHint, km, vehicleCheck, verifiedText, spotTitle } from "../labels";
 import type { Alternative, Filters, SpotDetail as Detail, SpotListItem } from "../types";
 import type { ActionKind } from "./ActionSheets";
@@ -60,6 +61,7 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
   const src = (f: string) => (d.field_sources[f] ? SOURCE[d.field_sources[f]!] : null);
   const full = d.occupancy_24h.find((o) => o.state === "full");
   const checks = vehicleCheck(d, filters.vehicle);
+  const roads = d.info?.road_limits ?? [];
 
   return (
     <Shell onClose={onClose} title={spotTitle(d)}>
@@ -129,7 +131,10 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
       <section>
         <h3><Caravan size={18} /> Vozidlo</h3>
         <div className="allow-row">
-          <span>Obytný vůz <b>{SVC_LABEL[d.allows_motorhome]}</b></span>
+          <span>
+            Obytný vůz <b>{SVC_LABEL[d.allows_motorhome]}</b>
+            {d.field_sources.allows_motorhome === "derived" && <small className="muted"> (odvozeno: místo pro karavany)</small>}
+          </span>
           <span>Karavan za autem <b>{SVC_LABEL[d.allows_caravan]}</b></span>
           {d.maxstay_hours && <span>Max. pobyt <b>{d.maxstay_hours} h</b></span>}
         </div>
@@ -147,6 +152,25 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
               <li key={c.text} className={c.tone}>{c.text}</li>
             ))}
           </ul>
+        )}
+        {limits.every(([, v]) => v == null) && (
+          <p className="muted small">
+            Kempy rozměrové limity skoro nikdy nezveřejňují. Skutečné omezení bývá na příjezdu (podjezd, most, úzká ulice).
+          </p>
+        )}
+        {roads.length > 0 && (
+          <div className="road-limits">
+            <small>Omezení na silnicích do 400 m (dle OpenStreetMap)</small>
+            <ul>
+              {roads.map((r) => (
+                <li key={r.kind}>
+                  <TriangleAlert size={14} /> {ROAD_LABEL[r.kind]} max <b>{String(r.value).replace(".", ",")} {r.kind === "weight" ? "t" : "m"}</b>
+                  <span className="muted"> · {r.distance_m} m{r.name ? ` · ${r.name}` : ""}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="muted small">Vzdušnou čarou – nemusí ležet přímo na vaší trase.</p>
+          </div>
         )}
         {!filters.vehicle && <p className="muted small">Zadejte rozměry vozidla a porovnáme je s limity.</p>}
       </section>

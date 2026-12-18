@@ -50,6 +50,7 @@ export const SOURCE: Record<string, string> = {
   editorial: "Redakce",
   official: "Registr ČSÚ",
   ai: "Web (dohledala AI)",
+  derived: "odvozeno: kemp pro karavany",
   user: "Uživatel",
 };
 
@@ -97,9 +98,14 @@ export function vehicleCheck(d: SpotDetail, v: Vehicle | null): { text: string; 
     ["Šířka", v.width, d.max_width_m, "m"],
     ["Hmotnost", v.weight, d.max_weight_t, "t"],
   ];
+  const road = d.info?.road_limits ?? [];
+  const roadOf: Record<string, string> = { Délka: "length", Výška: "height", Šířka: "width", Hmotnost: "weight" };
   for (const [label, val, lim, unit] of rows) {
     if (val == null) continue;
-    if (lim == null) out.push({ text: `${label}: limit neznámý.`, tone: "unk" });
+    const r = road.find((x) => x.kind === roadOf[label]);
+    if (r && val > Number(r.value))
+      out.push({ text: `${label}: na silnici ${r.distance_m} m od místa je omezení ${cs(Number(r.value))} ${unit}, ${who} má ${cs(val)} ${unit}. Ověřte příjezd.`, tone: "bad" });
+    if (lim == null) continue;
     else if (val > lim)
       out.push({ text: `${label}: ${who} ${cs(val)} ${unit}, limit ${cs(lim)} ${unit}, pravděpodobně se nevejde.`, tone: "bad" });
     else out.push({ text: `${label}: ${who} ${cs(val)} ${unit}, limit ${cs(lim)} ${unit}, vejde se.`, tone: "good" });

@@ -554,3 +554,29 @@ def test_spot_info_and_nearby(db, anon):
     assert kinds["lpg"]["name"] == "Benzina" and kinds["supermarket"]["name"] == "Billa"
     assert 1000 < kinds["lpg"]["distance_m"] < 1300
     assert d["info"]["website"] == "kemp.cz" and d["info"]["phone"] == "+420 1"
+
+
+# ---------------------------------------------------------------- vozidlo: odvození a omezení na příjezdu
+def test_motorhome_derived_from_caravan(db, anon):
+    sid = _q(db, """select e.id from spot_effective e where e.status = 'published' and e.spot_kind = 'campsite'
+                    and e.allows_motorhome = 'unknown' limit 1""")
+    with db.cursor() as cur:
+        cur.execute("update osm.objects set allows_caravan = 'yes' where spot_id = %s", (sid,))
+    d = anon.rpc("api_spot_detail", p_id=str(sid))
+    assert d["allows_motorhome"] == "yes" and d["field_sources"]["allows_motorhome"] == "derived"
+
+
+def test_road_limits_near_spot(db, anon):
+    sid = _q(db, "select id from spot_effective where status = 'published' and spot_kind = 'campsite' limit 1")
+    lon = _q(db, "select extensions.st_x(geom::extensions.geometry) from spots where id = %s", sid)
+    lat = _q(db, "select extensions.st_y(geom::extensions.geometry) from spots where id = %s", sid)
+    els = [
+        {"type": "way", "id": 11, "center": {"lat": lat + 0.001, "lon": lon}, "tags": {"highway": "residential", "maxheight": "3.2"}},
+        {"type": "way", "id": 12, "center": {"lat": lat + 0.002, "lon": lon}, "tags": {"highway": "unclassified", "maxweight": "7.5"}},
+        {"type": "way", "id": 13, "center": {"lat": lat + 0.05, "lon": lon}, "tags": {"highway": "primary", "maxheight": "2.1"}},  # daleko
+    ]
+    assert _q(db, "select osm.import_restrictions(%s)", Jsonb(els))["restrictions"] == 3
+    d = anon.rpc("api_spot_detail", p_id=str(sid))
+    lim = {x["kind"]: x for x in d["info"]["road_limits"]}
+    assert float(lim["height"]["value"]) == 3.2 and float(lim["weight"]["value"]) == 7.5
+    assert 100 < lim["height"]["distance_m"] < 130
