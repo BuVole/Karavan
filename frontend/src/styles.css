@@ -536,3 +536,20 @@ textarea { resize: vertical; }
   background: rgba(124, 92, 255, 0.1); color: var(--ink-2); font-size: 0.84rem; line-height: 1.4;
 }
 .ai-note svg { color: #7c5cff; margin-top: 1px; }
+
+/* ikonky druhů míst (stejné barvy jako piny na mapě) */
+.kind-dot, .li-kind {
+  display: inline-grid; place-items: center; flex: none; border-radius: 50%; color: #fff;
+  background: #9aa0a6; box-shadow: 0 0 0 2px #fff, var(--shadow-sm);
+}
+.kind-dot { width: 22px; height: 22px; background: var(--brand); }
+.kind-dot.sm { width: 20px; height: 20px; margin-right: 6px; vertical-align: middle; }
+.li-kind { width: 40px; height: 40px; align-self: center; }
+[data-l="overnight_allowed"] { background: #2e8b57; }
+[data-l="osm_hint"] { background: #6cbf8c; }
+[data-l="day_only"] { background: #3a78c2; }
+[data-l="forbidden"] { background: #c8402f; }
+[data-l="unknown"] { background: #8a9198; }
+.card-kicker.with-icon { display: flex; align-items: center; flex-wrap: wrap; gap: 0; }
+.legend-kinds li { gap: 10px; }
+.legend-title + ul + .legend-title { margin-top: 10px; }

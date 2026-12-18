@@ -1,4 +1,5 @@
 import { ChevronRight, TriangleAlert, X } from "lucide-react";
+import { KindIcon } from "../icons";
 import { FEE, KIND, km } from "../labels";
 import type { SpotListItem } from "../types";
 import LegalityBadge from "./LegalityBadge";
@@ -11,7 +12,8 @@ export default function SpotCard({ spot, hasVehicle, onOpen, onClose }: { spot: 
         <X size={18} />
       </button>
       <button className="card-body" onClick={onOpen}>
-        <div className="card-kicker">
+        <div className="card-kicker with-icon">
+          <span className="kind-dot sm" data-l={spot.legality_display}><KindIcon k={spot.spot_kind} size={12} /></span>
           {KIND[spot.spot_kind]}
           {spot.fee !== "unknown" && <> · {FEE[spot.fee]}</>}
           {spot.is_demo && <span className="demo">DEMO</span>}

@@ -10,7 +10,8 @@ import SpotCard from "./components/SpotCard";
 import SpotDetail from "./components/SpotDetail";
 import SpotList from "./components/SpotList";
 import VehicleSheet from "./components/VehicleSheet";
-import { LEGALITY } from "./labels";
+import { KindIcon } from "./icons";
+import { KIND, LEGALITY } from "./labels";
 import { load, save } from "./storage";
 import type { Filters, SpotListItem } from "./types";
 
@@ -335,7 +336,15 @@ function Legend() {
     <div className="legend">
       {open && (
         <div className="legend-panel glass">
-          <div className="legend-title">Legenda</div>
+          <div className="legend-title">Druh místa</div>
+          <ul className="legend-kinds">
+            {(["campsite", "caravan_site", "parking", "private_host", "service_only", "dump_station"] as const).map((k) => (
+              <li key={k}>
+                <span className="kind-dot"><KindIcon k={k} size={13} /></span> {KIND[k]}
+              </li>
+            ))}
+          </ul>
+          <div className="legend-title">Barva = přespání</div>
           <ul>
             {Object.entries(LEGALITY).map(([k, v]) => (
               <li key={k}>

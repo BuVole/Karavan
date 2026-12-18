@@ -1,4 +1,5 @@
 import { ChevronRight, SearchX } from "lucide-react";
+import { KindIcon } from "../icons";
 import { KIND, km } from "../labels";
 import type { SpotListItem } from "../types";
 import LegalityBadge from "./LegalityBadge";
@@ -32,7 +33,7 @@ export default function SpotList({
       <div className="list-items">
         {sorted.map((s) => (
           <button key={s.id} className="list-item" onClick={() => onOpen(s)}>
-            <span className="li-dot" data-l={s.legality_display} />
+            <span className="li-kind" data-l={s.legality_display}><KindIcon k={s.spot_kind} size={18} /></span>
             <span className="li-main">
               <span className="card-kicker">
                 {KIND[s.spot_kind]}

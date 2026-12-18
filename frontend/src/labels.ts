@@ -3,10 +3,10 @@ import type { LegalityDisplay, ServiceKey, SpotDetail, SpotListItem, Svc, Vehicl
 // Štítky a barvy legality (zadání 6.7) + 5. stav „podle OSM, neověřeno“ (ROZHODNUTI.md bod 3)
 export const LEGALITY: Record<LegalityDisplay, { label: string; color: string; stroke: string }> = {
   overnight_allowed: { label: "Přespání povoleno", color: "#2e8b57", stroke: "#1d5c39" },
-  osm_hint: { label: "Podle OSM, neověřeno", color: "#cfe9d9", stroke: "#2e8b57" },
+  osm_hint: { label: "Podle OSM, neověřeno", color: "#6cbf8c", stroke: "#2e8b57" },
   day_only: { label: "Jen denní stání", color: "#3a78c2", stroke: "#24538a" },
   forbidden: { label: "Zakázáno", color: "#c8402f", stroke: "#8c2a1f" },
-  unknown: { label: "Neznámo", color: "#9aa0a6", stroke: "#6b7075" },
+  unknown: { label: "Neznámo", color: "#8a9198", stroke: "#5f656b" },
 };
 
 export const SERVICE_FILTERS: { key: ServiceKey; label: string; icon: string }[] = [

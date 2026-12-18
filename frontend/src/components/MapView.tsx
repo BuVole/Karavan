@@ -12,6 +12,10 @@ import {
   type MapLayerMouseEvent,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { createElement, type ReactElement } from "react";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
+import { KIND_ICON } from "../icons";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { Protocol } from "pmtiles";
 import { useEffect, useRef } from "react";
@@ -84,7 +88,7 @@ const FALLBACK_ATTR =
 
 async function useFallbackBasemap(m: MLMap) {
   const st = (await fetch(FALLBACK_STYLE).then((r) => r.json())) as StyleSpecification;
-  const own = new Set(["spot-halo", "spot", "clusters", "cluster-count"]);
+  const own = new Set(["spot-halo", "spot", "spot-icon", "clusters", "cluster-count"]);
   for (const l of [...(m.getStyle().layers ?? [])]) if (!own.has(l.id)) m.removeLayer(l.id);
   if (m.getSource("protomaps")) m.removeSource("protomaps");
   for (const [id, src] of Object.entries(st.sources)) {
@@ -110,6 +114,30 @@ async function useFallbackBasemap(m: MLMap) {
     }
   }
   console.warn("[Stání] Vlastní mapový podklad se nenačetl, použita záloha OpenFreeMap.");
+}
+
+// Bílé ikonky druhů míst vykreslené z SVG (lucide) -> obrázky pro symbolovou vrstvu
+async function addKindIcons(m: MLMap) {
+  // vykreslení přes už načtený react-dom/client (bez dalšího balíku)
+  const renderToStaticMarkup = (el: ReactElement) => {
+    const div = document.createElement("div");
+    const root = createRoot(div);
+    flushSync(() => root.render(el));
+    const html = div.innerHTML;
+    root.unmount();
+    return html;
+  };
+  await Promise.all(
+    Object.entries(KIND_ICON).map(async ([kind, Icon]) => {
+      const id = `kind-${kind}`;
+      if (m.hasImage(id)) return;
+      const svg = renderToStaticMarkup(createElement(Icon, { size: 48, color: "#ffffff", strokeWidth: 2.4 }));
+      const img = new Image(48, 48);
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      await img.decode();
+      if (!m.hasImage(id)) m.addImage(id, img, { pixelRatio: 2 });
+    }),
+  );
 }
 
 function legalityMatch(prop: "color" | "stroke") {
@@ -214,7 +242,7 @@ export default function MapView({ spots, selectedId, flyTo, me, onBounds, onSele
           "circle-color": "#000",
           "circle-opacity": 0.18,
           "circle-blur": 0.8,
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 9, 14, 15],
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 11, 10, 14, 14, 18],
           "circle-translate": [0, 2],
         },
       });
@@ -227,11 +255,27 @@ export default function MapView({ spots, selectedId, flyTo, me, onBounds, onSele
           "circle-color": legalityMatch("color"),
           "circle-stroke-color": legalityMatch("stroke"),
           "circle-stroke-width": ["case", ["==", ["get", "id"], ""], 5, 3],
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 7, 14, 11],
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 9, 10, 12, 14, 15],
           // dnes hlášeno plno -> průhlednější
           "circle-opacity": ["case", [">", ["get", "full_reports"], 0], 0.55, 1],
         },
       });
+      m.addLayer({
+        id: "spot-icon",
+        type: "symbol",
+        source: "spots",
+        filter: ["!", ["has", "point_count"]],
+        layout: {
+          "icon-image": ["concat", "kind-", ["get", "kind"]],
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 7, 0.62, 10, 0.82, 14, 1],
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true,
+        },
+        paint: {
+          "icon-opacity": ["case", [">", ["get", "full_reports"], 0], 0.6, 1],
+        },
+      });
+      addKindIcons(m).catch((e) => console.warn("[Stání] ikony druhů se nenačetly", e));
       m.on("click", "clusters", async (e: MapLayerMouseEvent) => {
         const f = e.features?.[0];
         if (!f) return;
@@ -269,7 +313,7 @@ export default function MapView({ spots, selectedId, flyTo, me, onBounds, onSele
       features: spots.map((s) => ({
         type: "Feature",
         geometry: { type: "Point", coordinates: [s.lon, s.lat] },
-        properties: { id: s.id, legality_display: s.legality_display, full_reports: s.full_reports },
+        properties: { id: s.id, kind: s.spot_kind, legality_display: s.legality_display, full_reports: s.full_reports },
       })),
     });
   }, [spots]);
@@ -279,8 +323,9 @@ export default function MapView({ spots, selectedId, flyTo, me, onBounds, onSele
     if (!m?.getLayer("spot")) return;
     m.setPaintProperty("spot", "circle-stroke-width", ["case", ["==", ["get", "id"], selectedId ?? ""], 5, 3]);
     m.setPaintProperty("spot", "circle-radius", ["interpolate", ["linear"], ["zoom"],
-      7, ["case", ["==", ["get", "id"], selectedId ?? ""], 10, 7],
-      14, ["case", ["==", ["get", "id"], selectedId ?? ""], 15, 11]]);
+      7, ["case", ["==", ["get", "id"], selectedId ?? ""], 12, 9],
+      10, ["case", ["==", ["get", "id"], selectedId ?? ""], 15, 12],
+      14, ["case", ["==", ["get", "id"], selectedId ?? ""], 19, 15]]);
   }, [selectedId]);
 
   // modrá tečka „jsem tady“ (poloha jen v paměti)

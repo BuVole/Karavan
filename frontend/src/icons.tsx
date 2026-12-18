@@ -1,6 +1,11 @@
 import {
   Bath,
+  Caravan,
   Droplet,
+  House,
+  MapPin,
+  SquareParking,
+  Tent,
   ShowerHead,
   Toilet,
   WashingMachine,
@@ -22,4 +27,21 @@ export const SVC_ICON: Record<string, LucideIcon> = {
 export function SvcIcon({ k, size = 16 }: { k: string; size?: number }) {
   const I = SVC_ICON[k] ?? Droplet;
   return <I size={size} strokeWidth={2} aria-hidden />;
+}
+
+// Ikony druhů míst (mapa, legenda, seznam)
+export const KIND_ICON: Record<string, LucideIcon> = {
+  campsite: Tent,
+  caravan_site: Caravan,
+  aire: Caravan,
+  parking: SquareParking,
+  private_host: House,
+  dump_station: Bath,
+  service_only: Droplet,
+  other: MapPin,
+};
+
+export function KindIcon({ k, size = 16 }: { k: string; size?: number }) {
+  const I = KIND_ICON[k] ?? MapPin;
+  return <I size={size} strokeWidth={2.2} aria-hidden />;
 }
