@@ -114,7 +114,9 @@ def classify(tags: dict[str, str]) -> str | None:
         ):
             return "parking"
     # doplnění vody (ROZHODNUTI.md bod 17)
-    if tags.get("amenity") == "water_point":
+    # water_point je v ČR často obyčejný kohoutek (hřbitov, obec). Bereme jen pitnou vodu;
+    # blízkost kempu / výlevky (300 m) hlídá už dotaz do Overpassu (ROZHODNUTI.md bod 21).
+    if tags.get("amenity") == "water_point" and tags.get("drinking_water") != "no":
         return "service_only"
     if tags.get("amenity") == "drinking_water" and (
         tags.get("motorhome") in ("yes", "designated") or tags.get("caravans") in ("yes", "designated")

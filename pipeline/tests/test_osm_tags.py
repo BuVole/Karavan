@@ -61,3 +61,7 @@ def test_water_point_is_service():
 def test_drinking_water_only_for_motorhomes():
     assert parse({"amenity": "drinking_water"}) is None
     assert parse({"amenity": "drinking_water", "motorhome": "yes"}).kind == "service_only"
+
+
+def test_non_potable_water_point_skipped():
+    assert parse({"amenity": "water_point", "drinking_water": "no"}) is None

@@ -139,3 +139,5 @@ První běh: 967 parkovišť archivováno, 19 duplicit sloučeno, zůstává 1 3
     - Vypnutí: `update ai.settings set enabled = false;` Model a denní limit se mění tamtéž.
 
 20. **Výlevka / voda / stání uvnitř kempu** – místo bez vlastního jména (nebo jen „Výlevka“, „Stání pro obytné vozy“…) dostane název nejbližšího pojmenovaného kempu do 400 m: „Výlevka · Autokemp Seč Pláž“, v detailu odkaz „Patří k: …“. Předpočítává `refresh_spot_context()` denně ve 4:55 (po importech) do `app.spot_context`.
+
+21. **Voda jen pro obytné vozy** (oprava bodu 17) – `amenity=water_point` je v ČR často obyčejný kohoutek (hřbitovy, obce), žádný z 93 nebyl v OSM označený pro obytné vozy. Bereme proto jen vodu do 300 m od kempu / stání / výlevky / parkoviště pro obytné vozy (filtr `around` přímo v dotazu do Overpassu) nebo výslovně `motorhome`/`caravans=yes|designated`; užitkovou vodu (`drinking_water=no`) nikdy. Po změně zůstalo 16 míst, 76 bylo archivováno.
