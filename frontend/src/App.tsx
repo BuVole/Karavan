@@ -1,4 +1,7 @@
-import { CircleUser, Info, List, LocateFixed, LogOut, Map as MapIcon, Moon, Sun, SunMoon, X } from "lucide-react";
+import { CircleUser, Heart, Info, List, LocateFixed, LogOut, Map as MapIcon, MapPinPlus, Moon, Sun, SunMoon, X } from "lucide-react";
+import { useFavorites } from "./favorites";
+import ProposeSheet from "./components/ProposeSheet";
+import { spotTitle } from "./labels";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { configured, searchSpots, signOut } from "./api";
 import ActionSheet, { type ActionKind } from "./components/ActionSheets";
@@ -25,6 +28,7 @@ const DEFAULT_FILTERS: Filters = {
   showForbidden: false,
   vehicle: null,
   strictFit: false,
+  extra: [],
 };
 
 function clampBbox(b: [number, number, number, number]): { bbox: [number, number, number, number]; clamped: boolean } {
@@ -72,6 +76,34 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [menu, setMenu] = useState(false);
+  const favs = useFavorites(session);
+  const [favOpen, setFavOpen] = useState(false);
+  const [pendingFav, setPendingFav] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [propose, setPropose] = useState<{ lat: number; lon: number } | null>(null);
+
+  const toggleFav = (id: string) => {
+    if (!session) {
+      setPendingFav(id);
+      setLogin({ reason: "Oblíbená místa se ukládají k vašemu účtu, takže je uvidíte v telefonu i v počítači. Stačí e-mail." });
+      return;
+    }
+    favs.toggle(id).then(
+      (on) => setToast(on ? "Přidáno do oblíbených." : "Odebráno z oblíbených."),
+      (e) => setError(e.message),
+    );
+  };
+  const startPropose = () => {
+    setMenu(false);
+    if (!session) {
+      setLogin({ reason: "Nová místa můžou přidávat přihlášení uživatelé. Stačí e-mail." });
+      return;
+    }
+    setDetailId(null);
+    setSelected(null);
+    setView("map");
+    setPicking(true);
+  };
 
   const startAction = (kind: ActionKind, spot: { id: string; name: string }) => {
     // stížnost vlastníka jde i bez účtu, ostatní akce chtějí přihlášení
@@ -245,6 +277,12 @@ export default function App() {
                   {menu && (
                     <div className="menu glass" role="menu">
                       <div className="menu-email">{session.user.email}</div>
+                      <button role="menuitem" onClick={() => { setFavOpen(true); setMenu(false); }}>
+                        <Heart size={16} /> Oblíbená místa{favs.items.length ? ` (${favs.items.length})` : ""}
+                      </button>
+                      <button role="menuitem" onClick={startPropose}>
+                        <MapPinPlus size={16} /> Přidat nové místo
+                      </button>
                       <button role="menuitem" onClick={() => { signOut(); setMenu(false); setToast("Odhlášeno."); }}>
                         <LogOut size={16} /> Odhlásit
                       </button>
@@ -314,9 +352,29 @@ export default function App() {
 
         {loading && <div className="loading glass" aria-live="polite"><span className="spinner" /> Načítám místa…</div>}
 
-        {view === "map" && (
+        {picking && (
+          <>
+            <div className="crosshair" aria-hidden><span /></div>
+            <div className="pick-bar glass" role="dialog" aria-label="Vyberte polohu">
+              <span>Posuňte mapu tak, aby křížek byl přesně na místě.</span>
+              <span className="banner-actions">
+                <button className="pill-btn" onClick={() => setPicking(false)}>Zrušit</button>
+                <button className="pill-btn primary" disabled={!bbox} onClick={() => {
+                  if (!bbox) return;
+                  setPropose({ lon: (bbox[0] + bbox[2]) / 2, lat: (bbox[1] + bbox[3]) / 2 });
+                  setPicking(false);
+                }}>Tady to je</button>
+              </span>
+            </div>
+          </>
+        )}
+
+        {view === "map" && !picking && (
           <div className="fabs">
             <Legend />
+            <button className="fab sm" onClick={startPropose} aria-label="Přidat nové místo" title="Přidat nové místo">
+              <MapPinPlus size={20} />
+            </button>
             <button className={`fab ${locating ? "busy" : ""}`} onClick={locate} disabled={locating}
               aria-label="Moje poloha – místa v okolí" title="Moje poloha – místa v okolí">
               <LocateFixed size={22} />
@@ -339,6 +397,8 @@ export default function App() {
           offline={offline}
           reloadKey={reloadKey}
           onAction={startAction}
+          isFav={favs.ids.has(detailId)}
+          onFav={() => toggleFav(detailId)}
           onClose={() => setDetailId(null)}
           onPick={(a) => {
             setSelected(a.id);
@@ -351,11 +411,16 @@ export default function App() {
       {login && (
         <LoginSheet
           reason={login.reason}
-          onClose={() => { setLogin(null); setPendingAction(null); }}
+          onClose={() => { setLogin(null); setPendingAction(null); setPendingFav(null); }}
           onDone={() => {
             setLogin(null);
             setToast("Jste přihlášen/a.");
             if (pendingAction) { setAction(pendingAction); setPendingAction(null); }
+            if (pendingFav) {
+              const id = pendingFav;
+              setPendingFav(null);
+              setTimeout(() => favs.toggle(id).then(() => setToast("Přidáno do oblíbených."), () => {}), 300);
+            }
           }}
         />
       )}
@@ -369,6 +434,37 @@ export default function App() {
           onClose={() => setAction(null)}
           onSaved={(msg) => { setAction(null); setToast(msg); setReloadKey((k) => k + 1); fetchSpots(); }}
         />
+      )}
+
+      {propose && (
+        <ProposeSheet at={propose} onClose={() => setPropose(null)} onSaved={(m) => { setPropose(null); setToast(m); }} />
+      )}
+
+      {favOpen && (
+        <div className="sheet-backdrop" onClick={() => setFavOpen(false)}>
+          <div className="sheet" role="dialog" aria-label="Oblíbená místa" onClick={(e) => e.stopPropagation()}>
+            <h2><Heart size={20} /> Oblíbená místa</h2>
+            {favs.items.length === 0 && <p className="muted">Zatím nic. Srdíčkem v detailu místa si ho sem uložíte.</p>}
+            <ul className="fav-list">
+              {favs.items.map((s) => (
+                <li key={s.id}>
+                  <button className="fav-item" onClick={() => {
+                    setFavOpen(false);
+                    setView("map");
+                    setSelected(s.id);
+                    setDetailId(s.id);
+                    setFlyTo({ lon: s.lon, lat: s.lat, zoom: 12, key: Date.now() });
+                  }}>
+                    <span className="kind-dot"><KindIcon k={s.spot_kind} size={13} /></span>
+                    <span><b>{spotTitle(s)}</b><small className="muted"> · {KIND[s.spot_kind]}</small></span>
+                  </button>
+                  <button className="icon-btn sm" aria-label="Odebrat z oblíbených" onClick={() => toggleFav(s.id)}><X size={16} /></button>
+                </li>
+              ))}
+            </ul>
+            <div className="actions"><button className="ghost" onClick={() => setFavOpen(false)}>Zavřít</button></div>
+          </div>
+        </div>
       )}
 
       {toast && <div className="toast" role="status">{toast}</div>}

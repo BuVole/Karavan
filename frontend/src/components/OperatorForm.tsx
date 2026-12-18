@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, ArrowLeft } from "lucide-react";
-import { spotDetail, operatorSubmit } from "../api";
+import { CheckCircle2, ArrowLeft, Camera, X } from "lucide-react";
+import { attachOperatorPhotos, operatorSubmit, spotDetail, uploadSpotPhoto } from "../api";
 import { KIND, spotTitle } from "../labels";
 import type { SpotDetail } from "../types";
 
@@ -26,6 +26,30 @@ const DIMS: [string, string, string][] = [
   ["max_weight_t", "Max. hmotnost", "t"],
 ];
 
+const PHOTO_CATS: [string, string][] = [
+  ["showers", "Sprchy"],
+  ["toilets", "Toalety"],
+  ["dump_station", "Výlevka"],
+  ["pitch", "Místa na stání"],
+  ["access", "Příjezd a brána"],
+  ["reception", "Recepce a areál"],
+];
+const MAX_PHOTOS = 12;
+
+/** Zmenší fotku v prohlížeči (max. 1600 px, JPEG), aby se nahrávala rychle i z mobilu. */
+async function shrink(file: File): Promise<Blob> {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * k);
+  c.height = Math.round(bmp.height * k);
+  c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close();
+  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("Fotku se nepodařilo zpracovat."))), "image/jpeg", 0.82));
+}
+
+type Pic = { id: string; category: string; blob: Blob; url: string };
+
 function Seg<T extends string>({ value, onChange, opts }: { value: T; onChange: (v: T) => void; opts: [T, string][] }) {
   return (
     <div className="op-seg" role="radiogroup">
@@ -46,6 +70,26 @@ export default function OperatorForm({ id }: { id: string }) {
   const [hp, setHp] = useState("");
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
+  const [pics, setPics] = useState<Pic[]>([]);
+  const [status, setStatus] = useState<string | null>(null);
+
+  async function addPics(category: string, files: FileList | null) {
+    if (!files) return;
+    setErr(null);
+    const room = MAX_PHOTOS - pics.length;
+    const list = Array.from(files).filter((f) => f.type.startsWith("image/")).slice(0, room);
+    if (files.length > room) setErr(`Nejvýš ${MAX_PHOTOS} fotek.`);
+    const out: Pic[] = [];
+    for (const f of list) {
+      try {
+        const blob = await shrink(f);
+        out.push({ id: crypto.randomUUID(), category, blob, url: URL.createObjectURL(blob) });
+      } catch {
+        setErr("Některou fotku se nepodařilo načíst (podporujeme JPG, PNG, WebP).");
+      }
+    }
+    setPics((p) => [...p, ...out]);
+  }
 
   useEffect(() => {
     document.title = "Doplnit údaje o kempu – Stání";
@@ -82,13 +126,22 @@ export default function OperatorForm({ id }: { id: string }) {
     }
     setSending(true);
     try {
-      await operatorSubmit(id, out, contact, hp);
+      const r = await operatorSubmit(id, out, contact, hp);
+      if (pics.length && r.id && r.token) {
+        const uploaded: { path: string; category: string }[] = [];
+        for (const [i, p] of pics.entries()) {
+          setStatus(`Nahrávám fotky ${i + 1}/${pics.length}…`);
+          uploaded.push({ path: await uploadSpotPhoto(id, p.blob), category: p.category });
+        }
+        await attachOperatorPhotos(r.id, r.token, uploaded);
+      }
       setDone(true);
       window.scrollTo(0, 0);
     } catch (x) {
       setErr((x as Error).message || "Odeslání se nepovedlo.");
     } finally {
       setSending(false);
+      setStatus(null);
     }
   }
 
@@ -149,6 +202,33 @@ export default function OperatorForm({ id }: { id: string }) {
           </section>
 
           <section>
+            <h3><Camera size={18} /> Fotky <span className="muted small">(volitelné, nejvýš {MAX_PHOTOS})</span></h3>
+            <p className="muted small">Karavanisté se nejčastěji dívají na sprchy, toalety, výlevku a na to, jak vypadá místo na stání a příjezd.
+              Fotky zveřejníme po kontrole s označením „od provozovatele“. Nahrávejte jen vlastní fotky bez osob.</p>
+            {PHOTO_CATS.map(([k, l]) => (
+              <div key={k} className="op-photo-row">
+                <div className="op-row"><span>{l}</span>
+                  <label className={`pill-btn ${pics.length >= MAX_PHOTOS ? "disabled" : ""}`}>
+                    + Přidat
+                    <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden disabled={pics.length >= MAX_PHOTOS}
+                      onChange={(e) => { addPics(k, e.target.files); e.target.value = ""; }} />
+                  </label>
+                </div>
+                {pics.some((p) => p.category === k) && (
+                  <div className="op-thumbs">
+                    {pics.filter((p) => p.category === k).map((p) => (
+                      <span key={p.id} className="op-thumb">
+                        <img src={p.url} alt={l} />
+                        <button type="button" aria-label="Odebrat fotku" onClick={() => setPics((s) => s.filter((x) => x.id !== p.id))}><X size={14} /></button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </section>
+
+          <section>
             <h3>Provoz a kontakt kempu</h3>
             <div className="op-row"><span>Cena</span>
               <Seg value={data.fee} onChange={set("fee")} opts={[["paid", "Placené"], ["free", "Zdarma"], ["conditional", "Podmíněně"], ["unknown", "Nevím"]]} />
@@ -184,7 +264,7 @@ export default function OperatorForm({ id }: { id: string }) {
           </section>
 
           {err && <p className="error">{err}</p>}
-          <button className="btn primary big" disabled={sending}>{sending ? "Odesílám…" : "Odeslat údaje"}</button>
+          <button className="btn primary big" disabled={sending}>{sending ? status ?? "Odesílám…" : "Odeslat údaje"}</button>
         </form>
       )}
       {err && !spot && <p className="error">{err}</p>}

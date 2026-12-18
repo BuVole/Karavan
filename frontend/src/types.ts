@@ -58,6 +58,7 @@ export interface SpotInfo {
   swimming_pool?: string; playground?: string; bbq?: string; restaurant?: string;
   csu_category?: string; csu_pitches?: string; csu_beds?: string; csu_season?: string;
   road_limits?: RoadLimit[];
+  photos?: { path: string; category: string }[];
 }
 
 export interface RoadLimit {
@@ -90,4 +91,7 @@ export interface Filters {
   showForbidden: boolean;
   vehicle: Vehicle | null;
   strictFit: boolean;
+  extra?: ExtraFilter[];
 }
+
+export type ExtraFilter = "free" | "year_round" | "pets";

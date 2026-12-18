@@ -1,7 +1,7 @@
-import { ArrowLeft, CalendarCheck, ChevronRight, Sparkles, Caravan, ExternalLink, Flag, LifeBuoy, Navigation, Star, TriangleAlert, Users } from "lucide-react";
+import { ArrowLeft, Heart, CalendarCheck, ChevronRight, Sparkles, Caravan, ExternalLink, Flag, LifeBuoy, Navigation, Star, TriangleAlert, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SvcIcon } from "../icons";
-import { InfoSection, NearbySection, PhotosSection } from "./DetailExtras";
+import { InfoSection, NearbySection, OwnPhotosSection, PhotosSection } from "./DetailExtras";
 import { planB, spotDetail } from "../api";
 const ROAD_LABEL = { height: "Výška", weight: "Hmotnost", width: "Šířka", length: "Délka" } as const;
 import { FEE, KIND, LEGALITY, SERVICE_COLS, SOURCE, SVC_LABEL, difference, freshnessHint, km, vehicleCheck, verifiedText, spotTitle } from "../labels";
@@ -28,9 +28,11 @@ interface Props {
   onClose: () => void;
   onPick: (a: Alternative) => void;
   onAction: (kind: ActionKind, spot: { id: string; name: string }) => void;
+  isFav: boolean;
+  onFav: () => void;
 }
 
-export default function SpotDetail({ id, filters, offline, reloadKey, onClose, onPick, onAction }: Props) {
+export default function SpotDetail({ id, filters, offline, reloadKey, onClose, onPick, onAction, isFav, onFav }: Props) {
   const [d, setD] = useState<Detail | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [alts, setAlts] = useState<{ origin: SpotListItem | null; items: Alternative[]; message: string | null } | null>(null);
@@ -71,7 +73,13 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
           {d.price_note && ` (${d.price_note})`}
           {d.is_demo && <span className="demo">DEMO – vymyšlené místo</span>}
         </div>
-        <h1 className="detail-title">{spotTitle(d)}</h1>
+        <div className="title-row">
+          <h1 className="detail-title">{spotTitle(d)}</h1>
+          <button className={`heart ${isFav ? "on" : ""}`} onClick={onFav} aria-pressed={isFav}
+            aria-label={isFav ? "Odebrat z oblíbených" : "Přidat do oblíbených"} title={isFav ? "Odebrat z oblíbených" : "Přidat do oblíbených"}>
+            <Heart size={22} fill={isFav ? "currentColor" : "none"} />
+          </button>
+        </div>
         {d.parent_id && d.parent_name && (
           <button className="parent-link" onClick={() => onPick({ ...d, id: d.parent_id!, name: d.parent_name!, parent_name: null } as never)}>
             Patří k: <b>{d.parent_name}</b> <ChevronRight size={15} />
@@ -202,6 +210,7 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
 
       <InfoSection info={d.info} />
       <NearbySection items={d.nearby} />
+      <OwnPhotosSection photos={d.info?.photos} />
       <PhotosSection lat={d.lat} lon={d.lon} />
 
       <section>

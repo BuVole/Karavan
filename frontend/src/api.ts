@@ -41,6 +41,7 @@ function common(f: Filters) {
     p_show_forbidden: f.showForbidden,
     p_fit: f.strictFit ? "strict" : "soft",
     p_vehicle: vehicleParam(f.vehicle),
+    p_extra: f.extra ?? [],
   };
 }
 
@@ -180,5 +181,35 @@ export async function operatorSubmit(
   contact: { name: string; email: string; role: string; consent: boolean },
   hp: string,
 ) {
-  return rpc<{ ok: boolean; id?: number }>("api_operator_submit", { p_spot_id: spotId, p_data: data, p_contact: contact, p_hp: hp || null });
+  return rpc<{ ok: boolean; id?: number; token?: string }>("api_operator_submit", { p_spot_id: spotId, p_data: data, p_contact: contact, p_hp: hp || null });
+}
+
+// ---------------------------------------------------------------- oblíbená místa, návrh místa, fotky
+export function setFavorite(spotId: string, on: boolean) {
+  return rpc<{ ok: boolean }>("api_set_favorite", { p_spot_id: spotId, p_on: on });
+}
+export function myFavorites() {
+  return rpc<SpotListItem[]>("api_my_favorites", {});
+}
+export function proposeSpot(p: {
+  lat: number; lon: number; kind: string; name: string; data: Record<string, string>; note: string; overnight: string;
+}) {
+  return rpc<{ ok: boolean; id: string }>("api_propose_spot", {
+    p_lat: p.lat, p_lon: p.lon, p_kind: p.kind, p_name: p.name, p_data: p.data, p_note: p.note || null, p_overnight: p.overnight,
+  });
+}
+export async function uploadSpotPhoto(spotId: string, blob: Blob): Promise<string> {
+  if (!supabase) throw new Error("Chybí nastavení Supabase.");
+  const path = `inbox/${spotId}/${crypto.randomUUID()}.jpg`;
+  const { error } = await supabase.storage.from("spot-photos").upload(path, blob, { contentType: "image/jpeg", upsert: false });
+  if (error) throw new Error("Fotku se nepodařilo nahrát: " + error.message);
+  return path;
+}
+export function attachOperatorPhotos(id: number, token: string, photos: { path: string; category: string }[]) {
+  return rpc<{ ok: boolean; photos: number }>("api_operator_photos", { p_submission_id: id, p_token: token, p_photos: photos });
+}
+export async function signedPhotoUrls(paths: string[]): Promise<Record<string, string>> {
+  if (!supabase || !paths.length) return {};
+  const { data } = await supabase.storage.from("spot-photos").createSignedUrls(paths, 3600);
+  return Object.fromEntries((data ?? []).filter((x) => x.signedUrl && x.path).map((x) => [x.path as string, x.signedUrl as string]));
 }

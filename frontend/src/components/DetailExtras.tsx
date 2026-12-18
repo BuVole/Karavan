@@ -1,3 +1,4 @@
+import { signedPhotoUrls } from "../api";
 import { Camera, Fuel, Globe, Mail, Phone, ShoppingCart, WashingMachine, Flame } from "lucide-react";
 import { useEffect, useState } from "react";
 import { km } from "../labels";
@@ -112,6 +113,32 @@ type Photo = { title: string; thumb: string; page: string; author: string; licen
 const strip = (h: string) => h.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 
 /** Volně licencované fotky z Wikimedia Commons pořízené do 1 km od místa. */
+const PHOTO_CAT: Record<string, string> = {
+  showers: "Sprchy", toilets: "Toalety", dump_station: "Výlevka", pitch: "Stání", access: "Příjezd", reception: "Areál", other: "Foto",
+};
+
+/** Fotky schválené od provozovatele (soukromé úložiště, podepsané odkazy na 1 h). */
+export function OwnPhotosSection({ photos }: { photos?: { path: string; category: string }[] }) {
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (photos?.length) signedPhotoUrls(photos.map((p) => p.path)).then(setUrls, () => setUrls({}));
+  }, [photos]);
+  if (!photos?.length) return null;
+  return (
+    <section>
+      <h3><Camera size={18} /> Fotky od provozovatele</h3>
+      <div className="photos">
+        {photos.filter((p) => urls[p.path]).map((p) => (
+          <a key={p.path} href={urls[p.path]} target="_blank" rel="noopener" className="photo">
+            <img src={urls[p.path]} alt={PHOTO_CAT[p.category] ?? "Foto"} loading="lazy" />
+            <span className="photo-cap">{PHOTO_CAT[p.category] ?? "Foto"}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function PhotosSection({ lat, lon }: { lat: number; lon: number }) {
   const [photos, setPhotos] = useState<Photo[] | null>(null);
   useEffect(() => {

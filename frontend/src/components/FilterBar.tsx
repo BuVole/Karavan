@@ -1,7 +1,13 @@
-import { Caravan, ShieldCheck } from "lucide-react";
+import { CalendarCheck, Caravan, Coins, Dog, ShieldCheck } from "lucide-react";
 import { SvcIcon } from "../icons";
 import { SERVICE_FILTERS } from "../labels";
-import type { Filters, ServiceKey } from "../types";
+import type { ExtraFilter, Filters, ServiceKey } from "../types";
+
+const EXTRAS: [ExtraFilter, string, typeof Coins, string][] = [
+  ["free", "Zdarma", Coins, "Jen místa, kde je přespání zdarma"],
+  ["year_round", "Celoročně", CalendarCheck, "Jen místa otevřená celý rok"],
+  ["pets", "Se psem", Dog, "Jen místa, kde jsou výslovně povoleni psi"],
+];
 
 interface Props {
   filters: Filters;
@@ -15,6 +21,9 @@ export default function FilterBar({ filters, onChange, onVehicle }: Props) {
       ...filters,
       services: filters.services.includes(k) ? filters.services.filter((s) => s !== k) : [...filters.services, k],
     });
+  const extra = filters.extra ?? [];
+  const toggleExtra = (k: ExtraFilter) =>
+    onChange({ ...filters, extra: extra.includes(k) ? extra.filter((x) => x !== k) : [...extra, k] });
   const v = filters.vehicle;
   const vehLabel = v
     ? v.type === "car_trailer"
@@ -33,6 +42,11 @@ export default function FilterBar({ filters, onChange, onVehicle }: Props) {
             onClick={() => toggle(s.key)}
           >
             <SvcIcon k={s.key} size={15} /> {s.label}
+          </button>
+        ))}
+        {EXTRAS.map(([k, label, Icon, title]) => (
+          <button key={k} className={`chip ${extra.includes(k) ? "on" : ""}`} aria-pressed={extra.includes(k)} onClick={() => toggleExtra(k)} title={title}>
+            <Icon size={15} aria-hidden /> {label}
           </button>
         ))}
         <button className={`chip vehicle ${v ? "on" : ""}`} onClick={onVehicle} aria-pressed={!!v}>
