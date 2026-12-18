@@ -16,6 +16,7 @@ import { createElement, type ReactElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { KIND_ICON } from "../icons";
+import { isDark } from "../theme";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { Protocol } from "pmtiles";
 import { useEffect, useRef } from "react";
@@ -26,9 +27,11 @@ const PMTILES_URL = import.meta.env.VITE_PMTILES_URL as string | undefined;
 const GLYPHS =
   (import.meta.env.VITE_GLYPHS_URL as string | undefined) ??
   "https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf";
-const DARK = window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
-const SPRITE = (import.meta.env.VITE_SPRITE_URL as string | undefined) ??
-  `https://protomaps.github.io/basemaps-assets/sprites/v4/${DARK ? "dark" : "light"}`;
+const spriteUrl = (dark: boolean) =>
+  (import.meta.env.VITE_SPRITE_URL as string | undefined) ??
+  `https://protomaps.github.io/basemaps-assets/sprites/v4/${dark ? "dark" : "light"}`;
+// naše vrstvy (podklad se vkládá vždy pod ně)
+const OWN = new Set(["spot-halo", "spot", "spot-icon", "clusters", "cluster-count", "hover-ring", "hover-pin", "hover-icon"]);
 
 // Uvedení zdroje musí být vidět bez klikání (zadání 4.4, OSMF Attribution Guidelines)
 const OSM_ATTRIBUTION =
@@ -48,11 +51,11 @@ function baseStyle(): StyleSpecification {
     return {
       version: 8,
       glyphs: GLYPHS,
-      sprite: SPRITE,
+      sprite: spriteUrl(isDark()),
       sources: {
         protomaps: { type: "vector", url: `pmtiles://${PMTILES_URL}`, attribution: OSM_ATTRIBUTION },
       },
-      layers: layers("protomaps", flavor(), { lang: "cs" }),
+      layers: layers("protomaps", flavor(isDark()), { lang: "cs" }),
     };
   }
   // Jen pro lokální vývoj bez vlastního PMTiles. Produkce NESMÍ používat tile.openstreetmap.org
@@ -74,21 +77,21 @@ function baseStyle(): StyleSpecification {
 }
 
 // Klidnější, teplejší podklad, ať vyniknou piny
-function flavor() {
-  const f = namedFlavor(DARK ? "dark" : "light");
-  if (DARK) return { ...f, background: "#0f1512", earth: "#161d19", water: "#1b2a33", park_a: "#18261d", park_b: "#1a2a20", wood_a: "#18261d", wood_b: "#1a2a20" };
+function flavor(dark: boolean) {
+  const f = namedFlavor(dark ? "dark" : "light");
+  if (dark) return { ...f, background: "#0f1512", earth: "#161d19", water: "#1b2a33", park_a: "#18261d", park_b: "#1a2a20", wood_a: "#18261d", wood_b: "#1a2a20" };
   return { ...f, background: "#eeece6", earth: "#f3f1eb", water: "#b9d8e6", park_a: "#dfead8", park_b: "#d6e5cd", wood_a: "#dce8d4", wood_b: "#d2e2c8", buildings: "#e4e0d6" };
 }
 
 // Záloha, když se vlastní PMTiles nenačtou (výpadek, starý prohlížeč, problém s Range požadavky).
 // OpenFreeMap: zdarma, bez klíče, povolené i komerční užití (openfreemap.org).
-const FALLBACK_STYLE = `https://tiles.openfreemap.org/styles/${DARK ? "dark" : "positron"}`;
+const fallbackStyle = (dark: boolean) => `https://tiles.openfreemap.org/styles/${dark ? "dark" : "positron"}`;
 const FALLBACK_ATTR =
   '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © OpenMapTiles · ' + "Data © OpenStreetMap";
 
-async function useFallbackBasemap(m: MLMap) {
-  const st = (await fetch(FALLBACK_STYLE).then((r) => r.json())) as StyleSpecification;
-  const own = new Set(["spot-halo", "spot", "spot-icon", "clusters", "cluster-count", "hover-ring", "hover-pin", "hover-icon"]);
+async function useFallbackBasemap(m: MLMap, dark: boolean) {
+  const st = (await fetch(fallbackStyle(dark)).then((r) => r.json())) as StyleSpecification;
+  const own = OWN;
   for (const l of [...(m.getStyle().layers ?? [])]) if (!own.has(l.id)) m.removeLayer(l.id);
   if (m.getSource("protomaps")) m.removeSource("protomaps");
   for (const [id, src] of Object.entries(st.sources)) {
@@ -114,7 +117,15 @@ async function useFallbackBasemap(m: MLMap) {
       /* vrstvu, kterou nejde přidat, přeskočíme */
     }
   }
-  console.warn("[Stání] Vlastní mapový podklad se nenačetl, použita záloha OpenFreeMap.");
+}
+
+// Přepnutí světlý/tmavý u vlastního podkladu bez nového načtení mapy
+function swapProtomapsTheme(m: MLMap, dark: boolean) {
+  if (!m.getSource("protomaps")) return;
+  for (const l of [...(m.getStyle().layers ?? [])]) if (!OWN.has(l.id)) m.removeLayer(l.id);
+  m.setSprite(spriteUrl(dark));
+  const before = (m.getStyle().layers ?? []).find((l) => OWN.has(l.id))?.id;
+  for (const l of layers("protomaps", flavor(dark), { lang: "cs" })) m.addLayer(l, before);
 }
 
 // Bílé ikonky druhů míst vykreslené z SVG (lucide) -> obrázky pro symbolovou vrstvu
@@ -189,7 +200,9 @@ export default function MapView({ spots, selectedId, flyTo, me, onBounds, onSele
     const fallback = () => {
       if (fellBack || !PMTILES_URL) return;
       fellBack = true;
-      useFallbackBasemap(m).catch((e) => console.error("[Stání] záloha podkladu selhala", e));
+      useFallbackBasemap(m, isDark())
+        .then(() => console.warn("[Stání] Vlastní mapový podklad se nenačetl, použita záloha OpenFreeMap."))
+        .catch((e) => console.error("[Stání] záloha podkladu selhala", e));
     };
     // ?podklad=zaloha vynutí zálohu (diagnostika)
     if (new URLSearchParams(location.search).get("podklad") === "zaloha") m.once("load", fallback);
@@ -356,7 +369,20 @@ export default function MapView({ spots, selectedId, flyTo, me, onBounds, onSele
       emit();
     });
     m.on("moveend", emit);
+    // přepnutí světlý / tmavý režim
+    const onTheme = (e: Event) => {
+      const dark = (e as CustomEvent).detail === "dark";
+      try {
+        if (fellBack) useFallbackBasemap(m, dark).catch(() => {});
+        else swapProtomapsTheme(m, dark);
+      } catch (err) {
+        console.warn("[Stání] přepnutí režimu mapy", err);
+      }
+    };
+    window.addEventListener("stani-theme", onTheme);
+
     return () => {
+      window.removeEventListener("stani-theme", onTheme);
       window.clearTimeout(watchdog);
       m.remove();
     };

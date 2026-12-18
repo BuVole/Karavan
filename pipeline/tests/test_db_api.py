@@ -523,3 +523,14 @@ def test_spot_context_names_parent(db, anon):
     assert _q(db, "select refresh_spot_context()") >= 1
     d = anon.rpc("api_spot_detail", p_id=str(sid))
     assert d["parent_name"] == parent
+
+
+# ---------------------------------------------------------------- hledání podle názvu
+def test_find_spots(db, anon):
+    with db.cursor() as cur:
+        cur.execute("update spots set is_demo = false where id in (select id from spot_effective where name = 'DEMO Kemp 1')")
+    r = anon.rpc("api_find_spots", p_q="demo kemp")
+    assert r and r[0]["name"].startswith("DEMO Kemp")
+    assert anon.rpc("api_find_spots", p_q="DEMÓ KÉMP")[0]["name"].startswith("DEMO Kemp")  # bez diakritiky
+    assert anon.rpc("api_find_spots", p_q="x") == []
+    assert anon.rpc("api_find_spots", p_q="neexistujecizinazev") == []

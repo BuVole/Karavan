@@ -1,4 +1,4 @@
-import { CircleUser, Info, List, LocateFixed, LogOut, Map as MapIcon, X } from "lucide-react";
+import { CircleUser, Info, List, LocateFixed, LogOut, Map as MapIcon, Moon, Sun, SunMoon, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { configured, searchSpots, signOut } from "./api";
 import ActionSheet, { type ActionKind } from "./components/ActionSheets";
@@ -11,6 +11,8 @@ import SpotDetail from "./components/SpotDetail";
 import SpotList from "./components/SpotList";
 import VehicleSheet from "./components/VehicleSheet";
 import { KindIcon } from "./icons";
+import SearchBox from "./components/SearchBox";
+import { useTheme } from "./theme";
 import { KIND, LEGALITY } from "./labels";
 import { load, save } from "./storage";
 import type { Filters, SpotListItem } from "./types";
@@ -39,10 +41,15 @@ function haversine(a: { lat: number; lon: number }, b: { lat: number; lon: numbe
   return 2 * R * Math.asin(Math.sqrt(x));
 }
 
+const DENIED_MSG =
+  "Přístup k poloze je v prohlížeči zakázaný. Povolte ho v nastavení stránky (ikona vlevo od adresy, nebo v telefonu Nastavení → Soukromí → Polohové služby → prohlížeč). Mezitím najděte obec přes Hledat.";
+
 export default function App() {
   const [filters, setFilters] = useState<Filters>(() => ({ ...DEFAULT_FILTERS, ...load("filters", {}) }));
   const [raw, setRaw] = useState<SpotListItem[]>([]);
   const [hovered, setHovered] = useState<string | null>(null);
+  const theme = useTheme();
+  const [locating, setLocating] = useState(false);
   const [bbox, setBbox] = useState<[number, number, number, number] | null>(null);
   const [clamped, setClamped] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -123,20 +130,46 @@ export default function App() {
   );
   const selectedSpot = spots.find((s) => s.id === selected) ?? null;
 
-  const locate = () => {
+  const locate = async () => {
     if (!load("geoConsentShown", false)) {
       setGeoInfo(true);
       return;
     }
-    navigator.geolocation?.getCurrentPosition(
-      (p) => {
-        const pos = { lat: p.coords.latitude, lon: p.coords.longitude };
-        setMe(pos);
-        setFlyTo({ ...pos, zoom: 10, key: Date.now() });
-      },
-      () => setError("Polohu se nepodařilo zjistit. Mapu můžete posouvat ručně."),
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
-    );
+    if (!navigator.geolocation || !window.isSecureContext) {
+      setError("Tento prohlížeč polohu nenabízí. Najděte místo přes políčko Hledat (např. název obce).");
+      return;
+    }
+    // zakázaný přístup -> rovnou poradit, jak ho povolit (dotaz by jinak tiše selhal)
+    try {
+      const st = await navigator.permissions?.query({ name: "geolocation" as PermissionName });
+      if (st?.state === "denied") {
+        setError(DENIED_MSG);
+        return;
+      }
+    } catch {
+      /* Permissions API chybí (Safari) – zkusíme rovnou */
+    }
+    setLocating(true);
+    const ok = (p: GeolocationPosition) => {
+      setLocating(false);
+      const pos = { lat: p.coords.latitude, lon: p.coords.longitude };
+      setMe(pos);
+      setFlyTo({ ...pos, zoom: 11, key: Date.now() });
+    };
+    const fail = (e: GeolocationPositionError, retried: boolean) => {
+      // časový limit / nedostupnost -> ještě jednou s přesnou polohou a delším čekáním
+      if (!retried && e.code !== e.PERMISSION_DENIED) {
+        navigator.geolocation.getCurrentPosition(ok, (e2) => fail(e2, true), { enableHighAccuracy: true, timeout: 20000, maximumAge: 300000 });
+        return;
+      }
+      setLocating(false);
+      setError(
+        e.code === e.PERMISSION_DENIED
+          ? DENIED_MSG
+          : "Polohu se nepodařilo zjistit (slabý signál nebo vypnuté polohové služby). Zkuste to znovu, nebo najděte obec přes Hledat.",
+      );
+    };
+    navigator.geolocation.getCurrentPosition(ok, (e) => fail(e, false), { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
   };
 
   // Esc zavře otevřený panel (formulář), jinak detail místa, jinak kartu
@@ -194,6 +227,11 @@ export default function App() {
                   <List size={16} /> <span>Seznam</span>
                 </button>
               </div>
+              <button className="icon-btn" onClick={theme.next}
+                aria-label={`Vzhled: ${theme.pref === "auto" ? "podle systému" : theme.pref === "light" ? "světlý" : "tmavý"}`}
+                title={`Vzhled: ${theme.pref === "auto" ? "podle systému" : theme.pref === "light" ? "světlý" : "tmavý"} (klepnutím přepnete)`}>
+                {theme.pref === "auto" ? <SunMoon size={19} /> : theme.pref === "light" ? <Sun size={19} /> : <Moon size={19} />}
+              </button>
               {session ? (
                 <div className="menu-wrap">
                   <button className="icon-btn" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label="Účet">
@@ -213,6 +251,19 @@ export default function App() {
               )}
             </div>
           </header>
+
+          <SearchBox
+            onSpot={(sp) => {
+              setView("map");
+              setSelected(sp.id);
+              setFlyTo({ lon: sp.lon, lat: sp.lat, zoom: 13, key: Date.now() });
+            }}
+            onPlace={(p) => {
+              setView("map");
+              setSelected(null);
+              setFlyTo({ lon: p.lon, lat: p.lat, zoom: 11, key: Date.now() });
+            }}
+          />
 
           <FilterBar filters={filters} onChange={setFilters} onVehicle={() => setVehicleOpen(true)} />
 
@@ -260,7 +311,8 @@ export default function App() {
         {view === "map" && (
           <div className="fabs">
             <Legend />
-            <button className="fab" onClick={locate} aria-label="Místa v okolí" title="Místa v okolí">
+            <button className={`fab ${locating ? "busy" : ""}`} onClick={locate} disabled={locating}
+              aria-label="Moje poloha – místa v okolí" title="Moje poloha – místa v okolí">
               <LocateFixed size={22} />
             </button>
           </div>

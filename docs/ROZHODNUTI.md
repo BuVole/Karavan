@@ -141,3 +141,9 @@ První běh: 967 parkovišť archivováno, 19 duplicit sloučeno, zůstává 1 3
 20. **Výlevka / voda / stání uvnitř kempu** – místo bez vlastního jména (nebo jen „Výlevka“, „Stání pro obytné vozy“…) dostane název nejbližšího pojmenovaného kempu do 400 m: „Výlevka · Autokemp Seč Pláž“, v detailu odkaz „Patří k: …“. Předpočítává `refresh_spot_context()` denně ve 4:55 (po importech) do `app.spot_context`.
 
 21. **Voda jen pro obytné vozy** (oprava bodu 17) – `amenity=water_point` je v ČR často obyčejný kohoutek (hřbitovy, obce), žádný z 93 nebyl v OSM označený pro obytné vozy. Bereme proto jen vodu do 300 m od kempu / stání / výlevky / parkoviště pro obytné vozy (filtr `around` přímo v dotazu do Overpassu) nebo výslovně `motorhome`/`caravans=yes|designated`; užitkovou vodu (`drinking_water=no`) nikdy. Po změně zůstalo 16 míst, 76 bylo archivováno.
+
+22. **Hledat** – při psaní našeptává místa z naší databáze (`api_find_spots`, bez diakritiky, snese překlepy). Obce a adresy přes Nominatim (OSMF) jen na Enter / tlačítko – jejich podmínky zakazují našeptávání; max. 1 dotaz/s, paměť dotazů, uvedení zdroje. Vypnutí na dálku: `update app.config set value = '"off"' where key = 'geocoder';`
+
+23. **Vzhled** – přepínač Automaticky / Světlý / Tmavý v hlavičce (uloženo v zařízení, `data-theme` na `<html>` nastavené ještě před vykreslením). Mapa se přepne bez znovunačtení.
+
+24. **Moje poloha** – při zakázaném přístupu appka řekne proč a jak ho povolit (Permissions API), při časovém limitu zkusí znovu s přesnou polohou; vždy nabídne hledání obce jako náhradu.

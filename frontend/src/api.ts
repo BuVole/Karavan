@@ -124,3 +124,49 @@ export function reportProblem(spotId: string, type: string, body: string, contac
 export function updateProfile(displayName: string) {
   return rpc<{ display_name: string | null }>("api_update_profile", { p_display_name: displayName });
 }
+
+// ---------------------------------------------------------------- hledání
+export const findSpots = (q: string, signal?: AbortSignal) =>
+  rpc<SpotListItem[]>("api_find_spots", { p_q: q, p_limit: 8 }, signal);
+
+let configPromise: Promise<Record<string, unknown>> | null = null;
+export const appConfig = () => (configPromise ??= rpc<Record<string, unknown>>("api_config", {}).catch(() => ({}) as Record<string, unknown>));
+
+export type Place = { name: string; detail: string; lat: number; lon: number; bbox?: [number, number, number, number] };
+const geoCache = new Map<string, Place[]>();
+let lastGeo = 0;
+
+/**
+ * Obce a adresy přes Nominatim (OSMF). Podmínky: jen na výslovné hledání (Enter / tlačítko), žádné
+ * našeptávání, max. 1 dotaz za sekundu, uvedení zdroje, musí jít vypnout na dálku (app.config.geocoder).
+ */
+export async function geocode(q: string): Promise<Place[]> {
+  const key = q.trim().toLowerCase();
+  if (key.length < 2) return [];
+  if (geoCache.has(key)) return geoCache.get(key)!;
+  const cfg = await appConfig();
+  if (cfg.geocoder === "off") throw new Error("Hledání obcí je dočasně vypnuté.");
+  const wait = 1100 - (Date.now() - lastGeo);
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  lastGeo = Date.now();
+  const url = new URL("https://nominatim.openstreetmap.org/search");
+  url.search = new URLSearchParams({
+    q, format: "jsonv2", limit: "5", countrycodes: "cz,sk,at,de,pl", "accept-language": "cs", addressdetails: "0",
+  }).toString();
+  const r = await fetch(url, { headers: { Accept: "application/json" } });
+  if (!r.ok) throw new Error("Hledání obcí teď nefunguje, zkuste to za chvíli.");
+  const rows = (await r.json()) as { display_name: string; name?: string; lat: string; lon: string; boundingbox?: string[] }[];
+  const out = rows.map((x) => {
+    const parts = x.display_name.split(", ");
+    const b = x.boundingbox?.map(Number);
+    return {
+      name: x.name || parts[0],
+      detail: parts.slice(1, 4).join(", "),
+      lat: Number(x.lat),
+      lon: Number(x.lon),
+      bbox: b && b.length === 4 ? ([b[2], b[0], b[3], b[1]] as [number, number, number, number]) : undefined,
+    };
+  });
+  geoCache.set(key, out);
+  return out;
+}
