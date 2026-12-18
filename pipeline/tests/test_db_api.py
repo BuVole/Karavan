@@ -580,3 +580,29 @@ def test_road_limits_near_spot(db, anon):
     lim = {x["kind"]: x for x in d["info"]["road_limits"]}
     assert float(lim["height"]["value"]) == 3.2 and float(lim["weight"]["value"]) == 7.5
     assert 100 < lim["height"]["distance_m"] < 130
+
+
+# ---------------------------------------------------------------- formulář pro provozovatele
+def test_operator_form(db, anon):
+    sid = str(_q(db, "select id from spot_effective where status = 'published' and spot_kind = 'campsite' limit 1"))
+    c = {"name": "Jan Kempař", "email": "jan@kemp.cz", "role": "majitel", "consent": True}
+    with pytest.raises(Exception):
+        anon.rpc("api_operator_submit", p_spot_id=sid, p_data={"max_height_m": 99}, p_contact=c)
+    with pytest.raises(Exception):
+        anon.rpc("api_operator_submit", p_spot_id=sid, p_data={"water": "yes"}, p_contact={**c, "consent": False})
+    with pytest.raises(Exception):
+        anon.rpc("api_operator_submit", p_spot_id=sid, p_data={"hack": "x"}, p_contact=c)  # nic povoleného = prázdné
+    r = anon.rpc("api_operator_submit", p_spot_id=sid,
+                 p_data={"allows_motorhome": "yes", "max_length_m": 9.5, "electricity": "yes", "water": "unknown", "season": "4–10"},
+                 p_contact=c)
+    assert r["ok"] and r["id"]
+    # před schválením se nic nemění
+    assert anon.rpc("api_spot_detail", p_id=sid)["max_length_m"] is None
+    _q(db, "select operator_apply(%s)", r["id"])
+    d = anon.rpc("api_spot_detail", p_id=sid)
+    assert float(d["max_length_m"]) == 9.5 and d["electricity"] == "yes" and d["allows_motorhome"] == "yes"
+    assert d["field_sources"]["max_length_m"] == "editorial"
+    # robot (honeypot) projde „úspěšně“, ale nic neuloží
+    n = _q(db, "select count(*) from app.operator_submissions")
+    assert anon.rpc("api_operator_submit", p_spot_id=sid, p_data={"water": "yes"}, p_contact=c, p_hp="spam")["ok"]
+    assert _q(db, "select count(*) from app.operator_submissions") == n

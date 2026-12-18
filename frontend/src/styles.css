@@ -635,3 +635,31 @@ textarea { resize: vertical; }
 .road-limits ul { list-style: none; margin: 6px 0 4px; padding: 0; }
 .road-limits li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; padding: 2px 0; }
 .road-limits li svg { color: #d98a1f; flex: none; }
+
+/* formulář pro provozovatele (?doplnit=) */
+.opform { height: 100%; overflow-y: auto; box-sizing: border-box; max-width: 680px; margin: 0 auto; padding: 22px 18px 60px; }
+.opform h1 { font-family: "Bricolage Grotesque Variable", sans-serif; font-size: 1.7rem; margin: 10px 0 6px; }
+.opform section { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin: 14px 0; }
+.opform h3 { margin: 0 0 10px; }
+.op-back { display: inline-flex; align-items: center; gap: 6px; }
+.op-spot { font-size: 1.1rem; margin: 4px 0 8px; }
+.op-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 7px 0; border-top: 1px solid var(--line); }
+.op-row:first-of-type { border-top: 0; }
+.op-row > span { font-weight: 550; }
+.op-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--surface-2); border-radius: 999px; border: 1px solid var(--line); }
+.op-seg button { border: 0; background: none; padding: 6px 11px; border-radius: 999px; font-size: 0.84rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+.op-seg button.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+.op-dims { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.op-dims label, .op-field { display: flex; flex-direction: column; gap: 4px; }
+.op-field { margin-top: 10px; }
+.op-dims small, .op-field small { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+.op-num { display: flex; align-items: center; gap: 6px; }
+.op-num input { flex: 1; min-width: 0; }
+.opform input:not([type=checkbox]), .opform textarea { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; }
+.op-consent { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 0.9rem; }
+.op-consent input { margin-top: 3px; }
+.op-link { display: inline-block; margin-top: 8px; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.op-done { text-align: center; padding: 60px 10px; }
+.op-done svg { color: var(--good, #2f8f5b); }
+@media (max-width: 520px) { .op-dims { grid-template-columns: 1fr; } }

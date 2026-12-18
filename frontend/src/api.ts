@@ -173,3 +173,12 @@ export async function geocode(q: string): Promise<Place[]> {
   geoCache.set(key, clean);
   return clean;
 }
+
+export async function operatorSubmit(
+  spotId: string,
+  data: Record<string, string | number>,
+  contact: { name: string; email: string; role: string; consent: boolean },
+  hp: string,
+) {
+  return rpc<{ ok: boolean; id?: number }>("api_operator_submit", { p_spot_id: spotId, p_data: data, p_contact: contact, p_hp: hp || null });
+}
