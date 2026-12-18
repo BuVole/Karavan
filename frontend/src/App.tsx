@@ -42,6 +42,7 @@ function haversine(a: { lat: number; lon: number }, b: { lat: number; lon: numbe
 export default function App() {
   const [filters, setFilters] = useState<Filters>(() => ({ ...DEFAULT_FILTERS, ...load("filters", {}) }));
   const [raw, setRaw] = useState<SpotListItem[]>([]);
+  const [hovered, setHovered] = useState<string | null>(null);
   const [bbox, setBbox] = useState<[number, number, number, number] | null>(null);
   const [clamped, setClamped] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -173,6 +174,8 @@ export default function App() {
           me={me}
           onBounds={(b) => setBbox(b)}
           onSelect={(id) => setSelected(id)}
+          hoveredId={hovered}
+          onHover={setHovered}
         />
 
         <div className="chrome" ref={chrome}>
@@ -264,7 +267,7 @@ export default function App() {
         )}
 
         {view === "list" && (
-          <SpotList spots={spots} sort={sort} onSort={setSort} onOpen={(s) => { setSelected(s.id); setDetailId(s.id); setFlyTo({ lon: s.lon, lat: s.lat, zoom: 12, key: Date.now() }); }} />
+          <SpotList spots={spots} sort={sort} onSort={setSort} hoveredId={hovered} onHover={setHovered} onOpen={(s) => { setSelected(s.id); setDetailId(s.id); setFlyTo({ lon: s.lon, lat: s.lat, zoom: 12, key: Date.now() }); }} />
         )}
         {selectedSpot && !detailId && view === "map" && (
           <SpotCard spot={selectedSpot} hasVehicle={!!filters.vehicle} onOpen={() => setDetailId(selectedSpot.id)} onClose={() => setSelected(null)} />

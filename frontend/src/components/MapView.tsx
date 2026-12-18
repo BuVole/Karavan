@@ -88,7 +88,7 @@ const FALLBACK_ATTR =
 
 async function useFallbackBasemap(m: MLMap) {
   const st = (await fetch(FALLBACK_STYLE).then((r) => r.json())) as StyleSpecification;
-  const own = new Set(["spot-halo", "spot", "spot-icon", "clusters", "cluster-count"]);
+  const own = new Set(["spot-halo", "spot", "spot-icon", "clusters", "cluster-count", "hover-ring", "hover-pin", "hover-icon"]);
   for (const l of [...(m.getStyle().layers ?? [])]) if (!own.has(l.id)) m.removeLayer(l.id);
   if (m.getSource("protomaps")) m.removeSource("protomaps");
   for (const [id, src] of Object.entries(st.sources)) {
@@ -156,13 +156,15 @@ interface Props {
   me: { lat: number; lon: number } | null;
   onBounds: (bbox: [number, number, number, number], zoom: number) => void;
   onSelect: (id: string | null) => void;
+  hoveredId?: string | null;
+  onHover?: (id: string | null) => void;
 }
 
-export default function MapView({ spots, selectedId, flyTo, me, onBounds, onSelect }: Props) {
+export default function MapView({ spots, selectedId, flyTo, me, onBounds, onSelect, hoveredId = null, onHover }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
-  const cb = useRef({ onBounds, onSelect });
-  cb.current = { onBounds, onSelect };
+  const cb = useRef({ onBounds, onSelect, onHover });
+  cb.current = { onBounds, onSelect, onHover };
 
   useEffect(() => {
     if (!el.current) return;
@@ -276,6 +278,54 @@ export default function MapView({ spots, selectedId, flyTo, me, onBounds, onSele
         },
       });
       addKindIcons(m).catch((e) => console.warn("[Stání] ikony druhů se nenačetly", e));
+
+      // zvýraznění místa, nad kterým je myš (z mapy i ze seznamu); vlastní zdroj -> vidět i ve shluku
+      m.addSource("hover", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      m.addLayer({
+        id: "hover-ring",
+        type: "circle",
+        source: "hover",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 17, 10, 20, 14, 24],
+          "circle-color": "rgba(242, 163, 58, 0.25)",
+          "circle-stroke-width": 3,
+          "circle-stroke-color": "#f2a33a",
+        },
+      });
+      m.addLayer({
+        id: "hover-pin",
+        type: "circle",
+        source: "hover",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 11, 10, 14, 14, 17],
+          "circle-color": legalityMatch("color"),
+          "circle-stroke-width": 3,
+          "circle-stroke-color": "#ffffff",
+        },
+      });
+      m.addLayer({
+        id: "hover-icon",
+        type: "symbol",
+        source: "hover",
+        layout: {
+          "icon-image": ["concat", "kind-", ["get", "kind"]],
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 7, 0.75, 10, 0.95, 14, 1.15],
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true,
+        },
+      });
+      let hovered: string | null = null;
+      m.on("mousemove", "spot", (e: MapLayerMouseEvent) => {
+        const id = (e.features?.[0]?.properties?.id as string | undefined) ?? null;
+        if (id !== hovered) {
+          hovered = id;
+          cb.current.onHover?.(id);
+        }
+      });
+      m.on("mouseleave", "spot", () => {
+        hovered = null;
+        cb.current.onHover?.(null);
+      });
       m.on("click", "clusters", async (e: MapLayerMouseEvent) => {
         const f = e.features?.[0];
         if (!f) return;
@@ -327,6 +377,21 @@ export default function MapView({ spots, selectedId, flyTo, me, onBounds, onSele
       10, ["case", ["==", ["get", "id"], selectedId ?? ""], 15, 12],
       14, ["case", ["==", ["get", "id"], selectedId ?? ""], 19, 15]]);
   }, [selectedId]);
+
+  // zvýrazněné místo
+  useEffect(() => {
+    const m = map.current;
+    const src = m?.getSource("hover") as GeoJSONSource | undefined;
+    if (!src) return;
+    const s = hoveredId ? spots.find((x) => x.id === hoveredId) : null;
+    src.setData({
+      type: "FeatureCollection",
+      features: s
+        ? [{ type: "Feature", geometry: { type: "Point", coordinates: [s.lon, s.lat] },
+             properties: { id: s.id, kind: s.spot_kind, legality_display: s.legality_display } }]
+        : [],
+    });
+  }, [hoveredId, spots]);
 
   // modrá tečka „jsem tady“ (poloha jen v paměti)
   const meMarker = useRef<Marker | null>(null);
