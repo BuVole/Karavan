@@ -99,6 +99,7 @@ export default function OperatorForm({ id }: { id: string }) {
         const any = d as unknown as Record<string, unknown>;
         const init: Record<string, string> = {};
         for (const k of ["allows_motorhome", "allows_caravan", "fee", ...SVCS.map(([k]) => k)]) init[k] = String(any[k] ?? "unknown");
+        init.year_round = d.info?.year_round ?? (d.info?.csu_season === "Celoroční provoz" ? "yes" : d.info?.csu_season ? "no" : "unknown");
         for (const [k] of DIMS) init[k] = any[k] != null ? String(any[k]).replace(".", ",") : "";
         init.price_note = d.price_note ?? "";
         init.website = d.info?.website ?? "";
@@ -235,7 +236,10 @@ export default function OperatorForm({ id }: { id: string }) {
             </div>
             <label className="op-field"><small>Cena za noc pro obytný vůz (volitelně)</small>
               <input value={data.price_note ?? ""} maxLength={200} onChange={(e) => set("price_note")(e.target.value)} placeholder="např. 450 Kč / noc vč. 2 osob" /></label>
-            <label className="op-field"><small>Sezóna</small>
+            <div className="op-row"><span>Otevřeno celoročně</span>
+              <Seg<Tri> value={(data.year_round ?? "unknown") as Tri} onChange={set("year_round")} opts={[["yes", "Ano"], ["no", "Ne, sezónně"], ["unknown", "Nevím"]]} />
+            </div>
+            <label className="op-field"><small>Sezóna (od – do)</small>
               <input value={data.season ?? ""} maxLength={200} onChange={(e) => set("season")(e.target.value)} placeholder="např. 1. 5. – 30. 9., nebo celoročně" /></label>
             <label className="op-field"><small>Web kempu</small>
               <input value={data.website ?? ""} maxLength={300} onChange={(e) => set("website")(e.target.value)} /></label>

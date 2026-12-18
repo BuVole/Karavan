@@ -675,3 +675,35 @@ def test_operator_photos(db, anon):
     _q(db, "select operator_apply(%s)", r["id"])
     ph = anon.rpc("api_spot_detail", p_id=sid)["info"]["photos"]
     assert {p["category"] for p in ph} == {"showers", "toilets"}
+
+
+# ---------------------------------------------------------------- administrace
+def test_admin(db, user, anon):
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        user.rpc("api_admin_overview")
+    with pytest.raises(Exception):
+        anon.rpc("api_admin_overview")
+    with db.cursor() as cur:
+        cur.execute("update profiles set role = 'admin' where id = %s", (USER,))
+    try:
+        sid = str(_q(db, "select id from spot_effective where status = 'published' and spot_kind = 'campsite' order by id limit 1 offset 3"))
+        r = anon.rpc("api_operator_submit", p_spot_id=sid, p_data={"year_round": "yes", "pets": "yes"},
+                     p_contact={"name": "Petr", "email": "p@k.cz", "consent": True})
+        prop = user.rpc("api_propose_spot", p_lat=50.321, p_lon=14.123, p_kind="parking", p_name="Návrh admin")["id"]
+        ov = user.rpc("api_admin_overview")
+        assert any(o["id"] == r["id"] for o in ov["operator"])
+        assert any(str(p["spot_id"]) == str(prop) for p in ov["proposals"])
+        assert "enabled" in ov["ai"] and ov["ai"]["key_set"] is False
+        user.rpc("api_admin_decide", p_kind="operator", p_id=str(r["id"]), p_approve=True)
+        d = anon.rpc("api_spot_detail", p_id=sid)
+        assert d["pets"] == "yes" and d["info"]["year_round"] == "yes"
+        user.rpc("api_admin_decide", p_kind="proposal", p_id=str(prop), p_approve=False)
+        assert _q(db, "select status::text from spots where id = %s", prop) == "rejected"
+        user.rpc("api_admin_ai_settings", p_enabled=False, p_daily_limit=10)
+        assert _q(db, "select daily_limit from ai.settings") == 10
+        with pytest.raises(psycopg.errors.InvalidParameterValue):
+            user.rpc("api_admin_set_openai_key", p_key="tohle-neni-klic")
+    finally:
+        with db.cursor() as cur:
+            cur.execute("update profiles set role = 'user' where id = %s", (USER,))
+            cur.execute("update ai.settings set enabled = true, daily_limit = 25")

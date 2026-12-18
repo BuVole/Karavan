@@ -59,6 +59,7 @@ export interface SpotInfo {
   csu_category?: string; csu_pitches?: string; csu_beds?: string; csu_season?: string;
   road_limits?: RoadLimit[];
   photos?: { path: string; category: string }[];
+  year_round?: "yes" | "no";
 }
 
 export interface RoadLimit {

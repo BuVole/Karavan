@@ -27,7 +27,8 @@ export function InfoSection({ info }: { info?: SpotInfo }) {
   const reservation = info.reservation && ({ yes: "možná", required: "nutná", recommended: "doporučená", no: "nelze" } as Record<string, string>)[info.reservation];
 
   const rows: [string, string][] = [];
-  if (info.csu_season) rows.push(["Provoz", info.csu_season]);
+  if (info.year_round) rows.push(["Celoročně", info.year_round === "yes" ? "ano (od provozovatele)" : "ne (od provozovatele)"]);
+  else if (info.csu_season) rows.push(["Provoz", info.csu_season]);
   if (info.csu_pitches) rows.push(["Míst pro karavany a stany", info.csu_pitches]);
   if (info.capacity_caravans) rows.push(["Míst pro karavany", info.capacity_caravans]);
   else if (info.capacity) rows.push(["Kapacita", info.capacity]);

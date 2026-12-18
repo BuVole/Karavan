@@ -2,14 +2,17 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import OperatorForm from "./components/OperatorForm";
+import AdminPanel from "./components/AdminPanel";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/bricolage-grotesque";
 import "./styles.css";
 
-const doplnit = new URLSearchParams(location.search).get("doplnit");
+const q = new URLSearchParams(location.search);
+const doplnit = q.get("doplnit");
+const admin = q.has("admin");
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {doplnit ? <OperatorForm id={doplnit} /> : <App />}
+    {admin ? <AdminPanel /> : doplnit ? <OperatorForm id={doplnit} /> : <App />}
   </StrictMode>,
 );

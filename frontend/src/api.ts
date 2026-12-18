@@ -213,3 +213,30 @@ export async function signedPhotoUrls(paths: string[]): Promise<Record<string, s
   const { data } = await supabase.storage.from("spot-photos").createSignedUrls(paths, 3600);
   return Object.fromEntries((data ?? []).filter((x) => x.signedUrl && x.path).map((x) => [x.path as string, x.signedUrl as string]));
 }
+
+// ---------------------------------------------------------------- administrace (role admin)
+export type AdminOverview = {
+  operator: { id: number; spot_id: string; spot_name: string | null; spot_kind: string; data: Record<string, string | number>;
+    contact_name: string; contact_email: string; contact_role: string | null; created_at: string;
+    photos: { path: string; category: string }[] | null }[];
+  proposals: { spot_id: string; name: string | null; spot_kind: string; lat: number; lon: number; note: string | null;
+    overnight: string; author: string; created_at: string; [k: string]: unknown }[];
+  reports: { id: string; spot_id: string | null; spot_name: string | null; type: string; body: string | null; contact: string | null; created_at: string }[];
+  ai: { enabled: boolean; daily_limit: number; model: string; key_set: boolean; key_hint: string | null;
+    runs_7d: Record<string, number>; last_run: string | null };
+};
+export function myProfile() {
+  return rpc<{ id: string; role: string; display_name: string | null }>("api_me", {});
+}
+export function adminOverview() {
+  return rpc<AdminOverview>("api_admin_overview", {});
+}
+export function adminDecide(kind: "operator" | "proposal" | "report", id: string, approve: boolean, note?: string) {
+  return rpc<{ ok: boolean }>("api_admin_decide", { p_kind: kind, p_id: id, p_approve: approve, p_note: note ?? null });
+}
+export function adminSetOpenAiKey(key: string) {
+  return rpc<{ ok: boolean; key_hint: string }>("api_admin_set_openai_key", { p_key: key });
+}
+export function adminAiSettings(enabled: boolean, dailyLimit: number) {
+  return rpc<{ ok: boolean }>("api_admin_ai_settings", { p_enabled: enabled, p_daily_limit: dailyLimit });
+}

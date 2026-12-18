@@ -1,9 +1,9 @@
-import { CircleUser, Heart, Info, List, LocateFixed, LogOut, Map as MapIcon, MapPinPlus, Moon, Sun, SunMoon, X } from "lucide-react";
+import { CircleUser, Heart, ShieldCheck, Info, List, LocateFixed, LogOut, Map as MapIcon, MapPinPlus, Moon, Sun, SunMoon, X } from "lucide-react";
 import { useFavorites } from "./favorites";
 import ProposeSheet from "./components/ProposeSheet";
 import { spotTitle } from "./labels";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { configured, searchSpots, signOut } from "./api";
+import { configured, myProfile, searchSpots, signOut } from "./api";
 import ActionSheet, { type ActionKind } from "./components/ActionSheets";
 import LoginSheet from "./components/LoginSheet";
 import { useSession } from "./session";
@@ -77,6 +77,11 @@ export default function App() {
   const [reloadKey, setReloadKey] = useState(0);
   const [menu, setMenu] = useState(false);
   const favs = useFavorites(session);
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    if (!session) return setIsAdmin(false);
+    myProfile().then((p) => setIsAdmin(p.role === "admin"), () => setIsAdmin(false));
+  }, [session]);
   const [favOpen, setFavOpen] = useState(false);
   const [pendingFav, setPendingFav] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
@@ -283,6 +288,11 @@ export default function App() {
                       <button role="menuitem" onClick={startPropose}>
                         <MapPinPlus size={16} /> Přidat nové místo
                       </button>
+                      {isAdmin && (
+                        <a role="menuitem" className="menu-link" href={`${location.pathname}?admin`}>
+                          <ShieldCheck size={16} /> Administrace
+                        </a>
+                      )}
                       <button role="menuitem" onClick={() => { signOut(); setMenu(false); setToast("Odhlášeno."); }}>
                         <LogOut size={16} /> Odhlásit
                       </button>

@@ -1,6 +1,6 @@
 // Edge Function: dohledávání informací o místech na webu pomocí ChatGPT (OpenAI Responses API + web_search).
 // Spouští ji pg_cron (cron.job „ai-research“) přes pg_net s tajným tokenem z Vaultu.
-// Tajemství v Supabase → Edge Functions → Secrets: OPENAI_API_KEY (zadává majitel účtu OpenAI).
+// Klíč OpenAI: tajemství OPENAI_API_KEY, nebo klíč zadaný v administraci appky (uložený šifrovaně ve Vaultu).
 // SUPABASE_URL a SUPABASE_SERVICE_ROLE_KEY dodává Supabase automaticky.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -110,8 +110,13 @@ Deno.serve(async (req) => {
   const { data: ok } = await db.rpc("ai_cron_ok", { p_secret: token });
   if (ok !== true) return new Response("forbidden", { status: 403 });
 
-  const key = Deno.env.get("OPENAI_API_KEY");
-  if (!key) return Response.json({ error: "Chybí tajemství OPENAI_API_KEY" }, { status: 503 });
+  // klíč: tajemství funkce, jinak ten zadaný v administraci appky (Vault)
+  let key = Deno.env.get("OPENAI_API_KEY");
+  if (!key) {
+    const { data } = await db.rpc("ai_openai_key");
+    key = (data as string | null) ?? undefined;
+  }
+  if (!key) return Response.json({ error: "Chybí klíč OpenAI (zadejte ho v administraci appky)" }, { status: 503 });
 
   const n = Math.min(Number(new URL(req.url).searchParams.get("n") ?? 2) || 2, 5);
   const { data: batch, error } = await db.rpc("ai_next_batch", { p_limit: n });
