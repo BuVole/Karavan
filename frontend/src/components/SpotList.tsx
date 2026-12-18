@@ -26,7 +26,7 @@ export default function SpotList({
   const inList = useRef(false);
   useEffect(() => {
     if (!hoveredId || inList.current) return;
-    box.current?.querySelector(`[data-id="${hoveredId}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    box.current?.querySelector(`[data-id="${hoveredId}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [hoveredId]);
   const sorted = [...spots].sort((a, b) =>
     sort === "freshness"
