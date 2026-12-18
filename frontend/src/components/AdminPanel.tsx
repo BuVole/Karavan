@@ -6,6 +6,9 @@ import {
 import { useSession } from "../session";
 import { KIND } from "../labels";
 import LoginSheet from "./LoginSheet";
+import { AiLegalityList, AiRunsPanel, SpotsTab, StatsTab, UsersTab } from "./AdminTabs";
+
+const TABS: [string, string][] = [["stats", "Přehled"], ["queue", "Ke schválení"], ["spots", "Místa"], ["ai", "ChatGPT"], ["users", "Uživatelé"]];
 
 /** Administrace (?admin): schvalování příspěvků, klíč OpenAI, nastavení AI. Jen pro roli admin. */
 const FIELD: Record<string, string> = {
@@ -34,6 +37,9 @@ export default function AdminPanel() {
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [login, setLogin] = useState(false);
+  const [tab, setTab] = useState(() => new URLSearchParams(location.search).get("admin") || "stats");
+  const [reloadKey, setReloadKey] = useState(0);
+  const go = (t: string) => { setTab(t); setMsg(null); history.replaceState(null, "", `?admin=${t}`); };
 
   const load = useCallback(() => {
     setErr(null);
@@ -62,6 +68,7 @@ export default function AdminPanel() {
       await fn();
       setMsg(done);
       load();
+      setReloadKey((k) => k + 1);
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -101,7 +108,22 @@ export default function AdminPanel() {
       {msg && <p className="ok" role="status">{msg}</p>}
       {!ov && !err && <p className="muted">Načítám…</p>}
 
-      {ov && (
+      <nav className="admin-tabs" role="tablist">
+        {TABS.map(([k, l]) => {
+          const n = k === "queue" && ov ? ov.operator.length + ov.proposals.length + ov.reports.length : 0;
+          return (
+            <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => go(k)}>
+              {l}{n ? <span className="count">{n}</span> : null}
+            </button>
+          );
+        })}
+      </nav>
+
+      {ov && tab === "stats" && <StatsTab key={reloadKey} onGo={go} />}
+      {ov && tab === "spots" && <SpotsTab act={act} busy={busy} />}
+      {ov && tab === "users" && <UsersTab act={act} busy={busy} />}
+
+      {ov && tab === "ai" && (
         <>
           <section>
             <h3><Bot size={18} /> ChatGPT dohledávání</h3>
@@ -143,7 +165,12 @@ export default function AdminPanel() {
               {ai?.last_run ? ` · naposledy ${when(ai.last_run)}` : ""}
             </p>
           </section>
+          <AiRunsPanel act={act} busy={busy} keySet={!!ai?.key_set} />
+        </>
+      )}
 
+      {ov && tab === "queue" && (
+        <>
           <section>
             <h3><Store size={18} /> Údaje od kempů <span className="count">{ov.operator.length}</span></h3>
             {ov.operator.length === 0 && <p className="muted">Nic nečeká.</p>}
@@ -209,6 +236,7 @@ export default function AdminPanel() {
               </article>
             ))}
           </section>
+          <AiLegalityList act={act} busy={busy} reloadKey={reloadKey} />
         </>
       )}
     </main>

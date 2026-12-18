@@ -710,3 +710,25 @@ textarea { resize: vertical; }
 .admin .ok { color: var(--good, #2f8f5b); }
 .menu-link { display: flex; align-items: center; gap: 8px; padding: 8px; color: var(--ink); text-decoration: none; border-radius: 8px; font-size: .9rem; }
 .menu-link:hover { background: var(--surface-2); }
+.admin-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 10px 0 4px; border-bottom: 1px solid var(--line); }
+.admin-tabs button { border: 0; background: none; padding: 9px 12px; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; display: inline-flex; align-items: center; gap: 4px; }
+.admin-tabs button.on { color: var(--ink); border-bottom-color: var(--brand-2, #2f6b4f); }
+.admin-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 6px 0 10px; }
+.kpi { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; }
+.kpi b { font-size: 1.4rem; font-family: "Bricolage Grotesque Variable", sans-serif; }
+.kpi small { color: var(--muted); }
+.admin-todo { margin: 0; padding-left: 18px; }
+.admin-todo .link { background: none; border: 0; padding: 4px 0; font: inherit; color: var(--ink); cursor: pointer; text-decoration: underline; }
+.table-wrap { overflow-x: auto; }
+.admin-table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+.admin-table th, .admin-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.admin-table th { color: var(--muted); font-weight: 600; }
+.admin-table select { font: inherit; padding: 3px 4px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+.admin-search { width: 100%; box-sizing: border-box; }
+.admin h4 { margin: 14px 0 6px; font-size: .95rem; }
+.admin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.admin-grid label { display: flex; flex-direction: column; gap: 4px; }
+.admin-grid small { color: var(--muted); font-weight: 600; font-size: .78rem; }
+.admin-grid select, .admin-leg select { padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; }
+.admin-leg { display: flex; flex-direction: column; gap: 8px; }
+.fav-item.on { font-weight: 700; }

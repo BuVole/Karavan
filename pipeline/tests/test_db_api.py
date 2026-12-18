@@ -707,3 +707,39 @@ def test_admin(db, user, anon):
         with db.cursor() as cur:
             cur.execute("update profiles set role = 'user' where id = %s", (USER,))
             cur.execute("update ai.settings set enabled = true, daily_limit = 25")
+
+
+def test_admin_more(db, user, anon):
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        user.rpc("api_admin_stats")
+    with db.cursor() as cur:
+        cur.execute("update profiles set role = 'admin' where id = %s", (USER,))
+    try:
+        st = user.rpc("api_admin_stats")
+        assert st["spots_published"] >= 0 and "pending" in st
+        sid = str(_q(db, "select id from spot_effective where status = 'published' and spot_kind = 'campsite' order by id limit 1 offset 5"))
+        user.rpc("api_admin_spot_save", p_id=sid,
+                 p_overlay=Jsonb({"name": "Opravený název", "max_height_m": "3,2", "water": "yes", "year_round": "yes"}),
+                 p_legality=Jsonb({"status": "overnight_allowed", "note": "Telefonicky s majitelem", "verified": False}))
+        d = anon.rpc("api_spot_detail", p_id=sid)
+        assert d["name"] == "Opravený název" and float(d["max_height_m"]) == 3.2 and d["water"] == "yes"
+        assert d["legality_status"] == "overnight_allowed" and d["legality_basis"] == "editorial"
+        got = user.rpc("api_admin_spot_get", p_id=sid)
+        assert got["overlay"]["name"] == "Opravený název"
+        with db.cursor() as cur:
+            cur.execute("update spots set is_demo = false where id = %s", (sid,))
+        assert any(str(x["id"]) == sid for x in user.rpc("api_admin_find_spots", p_q="opraveny"))
+        user.rpc("api_admin_spot_save", p_id=sid, p_overlay=Jsonb({"max_height_m": ""}), p_status="archived")
+        assert _q(db, "select status::text from spots where id = %s", sid) == "archived"
+        user.rpc("api_admin_spot_save", p_id=sid, p_status="published")
+        with pytest.raises(psycopg.errors.InvalidParameterValue):
+            user.rpc("api_admin_spot_save", p_id=sid, p_overlay=Jsonb({"hack": "1"}))
+        us = user.rpc("api_admin_users")
+        assert any(str(u["id"]) == USER for u in us)
+        with pytest.raises(psycopg.errors.InvalidParameterValue):
+            user.rpc("api_admin_user_set", p_id=USER, p_role="user", p_status="active")
+        assert isinstance(user.rpc("api_admin_ai_runs"), list)
+        assert isinstance(user.rpc("api_admin_ai_legality"), list)
+    finally:
+        with db.cursor() as cur:
+            cur.execute("update profiles set role = 'user' where id = %s", (USER,))

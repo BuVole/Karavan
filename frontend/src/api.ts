@@ -240,3 +240,39 @@ export function adminSetOpenAiKey(key: string) {
 export function adminAiSettings(enabled: boolean, dailyLimit: number) {
   return rpc<{ ok: boolean }>("api_admin_ai_settings", { p_enabled: enabled, p_daily_limit: dailyLimit });
 }
+export function adminStats() {
+  return rpc<Record<string, any>>("api_admin_stats", {});
+}
+export function adminAiRunNow(n = 1) {
+  return rpc<{ ok: boolean }>("api_admin_ai_run_now", { p_n: n });
+}
+export function adminAiRuns() {
+  return rpc<{ id: number; spot_id: string; spot_name: string | null; status: string; started_at: string; finished_at: string | null;
+    applied: number | null; error: string | null; website: string | null; facts_found: number; web_searches: string | null }[]>("api_admin_ai_runs", { p_limit: 30 });
+}
+export function adminAiLegality() {
+  return rpc<{ queue_id: number; spot_id: string; spot_name: string | null; spot_kind: string; current: string; suggested: string | null;
+    confidence: string | null; source_url: string | null; created_at: string }[]>("api_admin_ai_legality", {});
+}
+export function adminAiLegalityDecide(queueId: number, approve: boolean) {
+  return rpc<{ ok: boolean }>("api_admin_ai_legality_decide", { p_queue_id: queueId, p_approve: approve });
+}
+export function adminFindSpots(q: string) {
+  return rpc<{ id: string; name: string | null; spot_kind: string; status: string }[]>("api_admin_find_spots", { p_q: q });
+}
+export function adminSpotGet(id: string) {
+  return rpc<{ id: string; status: string; spot_kind: string; name: string | null; lat: number; lon: number;
+    effective: Record<string, any>; overlay: Record<string, any> | null;
+    legality: { status: string; basis: string | null; note: string | null; verified_at: string | null } | null }>("api_admin_spot_get", { p_id: id });
+}
+export function adminSpotSave(id: string, overlay: Record<string, string>, legality: { status: string; note: string; verified: boolean } | null,
+  status: string | null, kind: string | null) {
+  return rpc<{ ok: boolean }>("api_admin_spot_save", { p_id: id, p_overlay: overlay, p_legality: legality, p_status: status, p_kind: kind });
+}
+export function adminUsers() {
+  return rpc<{ id: string; email: string | null; display_name: string | null; role: string; status: string; created_at: string;
+    last_sign_in_at: string | null; reviews: number; verifications: number; proposals: number; favorites: number }[]>("api_admin_users", {});
+}
+export function adminUserSet(id: string, role: string, status: string) {
+  return rpc<{ ok: boolean }>("api_admin_user_set", { p_id: id, p_role: role, p_status: status });
+}
