@@ -138,6 +138,19 @@ export default function App() {
     );
   };
 
+  // Esc zavře otevřený panel (formulář), jinak detail místa, jinak kartu
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const backdrops = document.querySelectorAll<HTMLElement>(".sheet-backdrop");
+      if (backdrops.length) backdrops[backdrops.length - 1].click();
+      else if (detailId) setDetailId(null);
+      else if (selected) setSelected(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [detailId, selected]);
+
   // výška plovoucí horní lišty -> CSS proměnná (seznam a ovládání mapy pod ní)
   const chrome = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
