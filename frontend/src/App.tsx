@@ -261,6 +261,7 @@ export default function App() {
             onSpot={(sp) => {
               setView("map");
               setSelected(sp.id);
+              if (window.matchMedia("(min-width: 900px)").matches) setDetailId(sp.id);
               setFlyTo({ lon: sp.lon, lat: sp.lat, zoom: 13, key: Date.now() });
             }}
             onPlace={(p) => {
