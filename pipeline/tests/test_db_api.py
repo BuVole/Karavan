@@ -534,3 +534,23 @@ def test_find_spots(db, anon):
     assert anon.rpc("api_find_spots", p_q="DEMÓ KÉMP")[0]["name"].startswith("DEMO Kemp")  # bez diakritiky
     assert anon.rpc("api_find_spots", p_q="x") == []
     assert anon.rpc("api_find_spots", p_q="neexistujecizinazev") == []
+
+
+# ---------------------------------------------------------------- podrobnosti: kontakt, okolí
+def test_spot_info_and_nearby(db, anon):
+    sid = _q(db, "select id from spot_effective where status = 'published' and spot_kind = 'campsite' limit 1")
+    lon, lat = _q(db, "select extensions.st_x(geom::extensions.geometry) from spots where id = %s", sid), _q(db, "select extensions.st_y(geom::extensions.geometry) from spots where id = %s", sid)
+    els = [
+        {"type": "node", "id": 1, "lat": lat + 0.01, "lon": lon, "tags": {"amenity": "fuel", "fuel:lpg": "yes", "name": "Benzina"}},
+        {"type": "node", "id": 2, "lat": lat + 0.002, "lon": lon, "tags": {"shop": "supermarket", "name": "Billa"}},
+        {"type": "node", "id": 3, "lat": lat + 0.5, "lon": lon, "tags": {"shop": "supermarket", "name": "Daleko"}},
+    ]
+    st = _q(db, "select osm.import_pois(%s)", Jsonb(els))
+    assert st["pois"] == 4  # benzinka je LPG i čerpací stanice
+    with db.cursor() as cur:
+        cur.execute("update osm.objects set tags = tags || '{\"website\":\"kemp.cz\",\"phone\":\"+420 1\"}' where spot_id = %s", (sid,))
+    d = anon.rpc("api_spot_detail", p_id=str(sid))
+    kinds = {n["kind"]: n for n in d["nearby"]}
+    assert kinds["lpg"]["name"] == "Benzina" and kinds["supermarket"]["name"] == "Billa"
+    assert 1000 < kinds["lpg"]["distance_m"] < 1300
+    assert d["info"]["website"] == "kemp.cz" and d["info"]["phone"] == "+420 1"

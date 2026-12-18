@@ -147,3 +147,5 @@ První běh: 967 parkovišť archivováno, 19 duplicit sloučeno, zůstává 1 3
 23. **Vzhled** – přepínač Automaticky / Světlý / Tmavý v hlavičce (uloženo v zařízení, `data-theme` na `<html>` nastavené ještě před vykreslením). Mapa se přepne bez znovunačtení.
 
 24. **Moje poloha** – při zakázaném přístupu appka řekne proč a jak ho povolit (Permissions API), při časovém limitu zkusí znovu s přesnou polohou; vždy nabídne hledání obce jako náhradu.
+
+25. **Podrobnosti v detailu z veřejných zdrojů** – „Kontakt a informace“ (web, telefon, e-mail, vybavení, kapacita, provozovatel z OSM; sezóna, počet míst a lůžek z ČSÚ; web/telefon z AI vrstvy jen jako záloha), „V okolí“ (nejbližší LPG, čerpací stanice, supermarket, prádelna do 25 km; tabulka `osm.pois`, import každé pondělí 2:47), „Fotky z okolí“ (Wikimedia Commons, geosearch do 300 m přímo z prohlížeče, s autorem a licencí, upozornění, že fotka nemusí zachycovat přímo místo).

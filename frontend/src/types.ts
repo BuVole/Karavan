@@ -48,6 +48,21 @@ export interface SpotDetail extends SpotListItem {
   reviews: { id: string; rating: number; body: string | null; visited_on: string | null; created_at: string; author: string }[];
   rules: { title: string; body_md: string; updated_at: string; disclaimer: string } | null;
   disclaimer: string;
+  info?: SpotInfo;
+  nearby?: Nearby[];
+}
+
+export interface SpotInfo {
+  website?: string; phone?: string; email?: string; description?: string; operator?: string; stars?: string;
+  capacity?: string; capacity_caravans?: string; reservation?: string; power_supply?: string;
+  swimming_pool?: string; playground?: string; bbq?: string; restaurant?: string;
+  csu_category?: string; csu_pitches?: string; csu_beds?: string; csu_season?: string;
+}
+
+export interface Nearby {
+  kind: "lpg" | "fuel" | "supermarket" | "laundry";
+  name: string | null; brand: string | null; opening_hours: string | null;
+  distance_m: number; lat: number; lon: number;
 }
 
 export interface Alternative extends SpotListItem {

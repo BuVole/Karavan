@@ -1,6 +1,7 @@
 import { ArrowLeft, CalendarCheck, ChevronRight, Sparkles, Caravan, ExternalLink, Flag, LifeBuoy, Navigation, Star, TriangleAlert, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SvcIcon } from "../icons";
+import { InfoSection, NearbySection, PhotosSection } from "./DetailExtras";
 import { planB, spotDetail } from "../api";
 import { FEE, KIND, LEGALITY, SERVICE_COLS, SOURCE, SVC_LABEL, difference, freshnessHint, km, vehicleCheck, verifiedText, spotTitle } from "../labels";
 import type { Alternative, Filters, SpotDetail as Detail, SpotListItem } from "../types";
@@ -169,6 +170,10 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
         </ul>
         {d.opening_hours && <p className="small">Otevírací doba: {d.opening_hours} {src("opening_hours") && <small className="src">· {src("opening_hours")}</small>}</p>}
       </section>
+
+      <InfoSection info={d.info} />
+      <NearbySection items={d.nearby} />
+      <PhotosSection lat={d.lat} lon={d.lon} />
 
       <section>
         <h3>Bezpečnost <span className="h-sub">12 měsíců</span></h3>
