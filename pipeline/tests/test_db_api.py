@@ -434,3 +434,12 @@ def test_csu_gone_archives_only_registry_spots(db, anon):
 def test_csu_import_not_callable_by_anon(anon):
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         anon.rpc("official.import_csu", features=Jsonb([]), p_run=1, p_final=True)
+
+
+@pytest.mark.parametrize("tags", [
+    {"amenity": "water_point"}, {"amenity": "drinking_water"},
+    {"amenity": "drinking_water", "caravans": "designated"}, {"tourism": "camp_site"},
+])
+def test_sql_classify_water_matches_python(db, tags):
+    from app.osm_tags import classify
+    assert _q(db, "select osm.classify(%s)", Jsonb(tags)) == classify(tags)

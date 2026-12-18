@@ -113,6 +113,13 @@ def classify(tags: dict[str, str]) -> str | None:
             or tags.get("motorhome_stopover") == "yes"
         ):
             return "parking"
+    # doplnění vody (ROZHODNUTI.md bod 17)
+    if tags.get("amenity") == "water_point":
+        return "service_only"
+    if tags.get("amenity") == "drinking_water" and (
+        tags.get("motorhome") in ("yes", "designated") or tags.get("caravans") in ("yes", "designated")
+    ):
+        return "service_only"
     return None
 
 
@@ -149,7 +156,8 @@ def parse(tags: dict[str, str]) -> Parsed | None:
         "fee": fee,
         "price_note": price_note,
         "opening_hours": tags.get("opening_hours"),
-        "water": svc(tags.get("drinking_water"), tags.get("water_point"), tags.get("water")),
+        "water": "yes" if tags.get("amenity") in ("water_point", "drinking_water")
+        else svc(tags.get("drinking_water"), tags.get("water_point"), tags.get("water")),
         "dump_station": "yes" if kind == "dump_station" else svc(tags.get("sanitary_dump_station")),
         "electricity": svc(tags.get("power_supply")),
         "laundry": svc(tags.get("washing_machine"), tags.get("laundry")),

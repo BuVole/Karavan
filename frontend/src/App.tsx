@@ -209,6 +209,16 @@ export default function App() {
                 <span>{error}</span> <X size={16} />
               </button>
             )}
+            {filters.vehicle && filters.strictFit && !loading && !error && raw.length === 0 && (
+              <div className="banner nudge">
+                <span>Zatím skoro žádné místo nemá v datech uvedenou max. délku, výšku ani hmotnost, takže filtr „určitě se vejdu“ skryl vše.</span>
+                <span className="banner-actions">
+                  <button className="pill-btn primary" onClick={() => setFilters({ ...filters, strictFit: false })}>
+                    Ukázat i neznámé
+                  </button>
+                </span>
+              </div>
+            )}
             {clamped && !error && view === "map" && (
               <div className="banner info">Velký výřez – ukazuji místa kolem středu. Přibližte pro celé okolí.</div>
             )}

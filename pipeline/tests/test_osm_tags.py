@@ -51,3 +51,13 @@ def test_services():
 
 def test_disused_is_gone():
     assert parse({"disused:tourism": "camp_site"}).gone
+
+
+def test_water_point_is_service():
+    p = parse({"amenity": "water_point", "name": "Voda pro karavany"})
+    assert p.kind == "service_only" and p.attrs["water"] == "yes"
+
+
+def test_drinking_water_only_for_motorhomes():
+    assert parse({"amenity": "drinking_water"}) is None
+    assert parse({"amenity": "drinking_water", "motorhome": "yes"}).kind == "service_only"

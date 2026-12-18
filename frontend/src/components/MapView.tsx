@@ -98,6 +98,8 @@ async function useFallbackBasemap(m: MLMap) {
     const layout = { ...((layer.layout as Record<string, unknown>) ?? {}) };
     // písma bereme z našich glyphů, ikony podkladu vynecháme (jiný sprite)
     if ("text-font" in layout) layout["text-font"] = ["Noto Sans Regular"];
+    if ("text-field" in layout && JSON.stringify(layout["text-field"]).includes("name"))
+      layout["text-field"] = ["coalesce", ["get", "name:cs"], ["get", "name"]];
     if ("icon-image" in layout) delete layout["icon-image"];
     layer.layout = layout;
     if (layer.type === "symbol" && !("text-field" in layout)) continue;
