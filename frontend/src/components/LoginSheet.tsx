@@ -63,21 +63,23 @@ export default function LoginSheet({ reason, onClose, onDone }: Props) {
               />
             </label>
             <p className="muted small">
-              Pošleme vám přihlašovací kód. Žádné heslo. E-mail použijeme jen k přihlášení, nikde ho nezveřejníme.
+              Pošleme vám přihlašovací odkaz. Žádné heslo. E-mail použijeme jen k přihlášení, nikde ho nezveřejníme.
             </p>
             {err && <p className="error">{err}</p>}
             <div className="actions">
               <button type="button" className="ghost" onClick={onClose}>Zrušit</button>
-              <button type="submit" className="primary" disabled={busy}>{busy ? "Posílám…" : "Poslat kód"}</button>
+              <button type="submit" className="primary" disabled={busy}>{busy ? "Posílám…" : "Poslat odkaz"}</button>
             </div>
           </form>
         ) : (
           <form onSubmit={verify}>
             <p>
-              Na <b>{email}</b> jsme poslali e-mail. Opište z něj kód, nebo klikněte na odkaz v e-mailu.
+              Na <b>{email}</b> jsme poslali e-mail (anglicky, předmět „Your sign-in link“ nebo „Confirm your signup“).
+              Klepněte v něm na <b>Sign in</b> – otevře se Stání a budete přihlášení.
             </p>
+            <p className="muted small">Odkaz otevřete na stejném zařízení. Platí krátce a jen jednou.</p>
             <label className="field">
-              <span>Kód z e-mailu</span>
+              <span>Kód z e-mailu (jen pokud v e-mailu nějaký je)</span>
               <input
                 inputMode="numeric"
                 autoComplete="one-time-code"
