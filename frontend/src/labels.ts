@@ -125,3 +125,9 @@ export function difference(origin: SpotListItem, alt: SpotListItem): string {
   const s = parts.join("; ");
   return s[0].toUpperCase() + s.slice(1) + ".";
 }
+
+/** Zobrazovaný název: vlastní jméno, jinak druh; u servisu v kempu „Výlevka · Autokemp Seč Pláž“. */
+export function spotTitle(s: { name: string | null; spot_kind: string; parent_name?: string | null }): string {
+  const base = s.name ?? KIND[s.spot_kind] ?? "Místo";
+  return s.parent_name ? `${base} · ${s.parent_name}` : base;
+}

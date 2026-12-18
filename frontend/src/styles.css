@@ -557,3 +557,9 @@ textarea { resize: vertical; }
 /* propojené zvýraznění mapa <-> seznam */
 .list-item.hover { border-color: #f2a33a; box-shadow: 0 0 0 2px rgba(242, 163, 58, 0.45), var(--shadow); background: color-mix(in srgb, var(--surface) 88%, #f2a33a); }
 .list-item.hover .li-kind { box-shadow: 0 0 0 2px #fff, 0 0 0 5px #f2a33a; }
+
+.parent-link {
+  display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px 6px 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: 0.84rem;
+}
+.parent-link b { color: var(--brand); }

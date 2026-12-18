@@ -496,3 +496,30 @@ def test_ai_daily_limit(db):
 def test_ai_functions_not_for_app(anon):
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         anon.rpc("ai_next_batch", p_limit=1)
+
+
+# ---------------------------------------------------------------- kontext: výlevka v kempu
+@pytest.mark.parametrize("name,generic", [
+    (None, True), ("Výlevka", True), ("Stání pro obytné vozy", True), ("PARKOVIŠTĚ", True),
+    ("Autokemp Seč Pláž", False), ("Výlevka u přístavu", False),
+])
+def test_generic_name(db, name, generic):
+    assert _q(db, "select is_generic_name(%s)", name) is generic
+
+
+def test_spot_context_names_parent(db, anon):
+    with db.cursor() as cur:
+        # nepojmenovaná výlevka 50 m od pojmenovaného kempu
+        cur.execute("""
+          with k as (select e.id, e.name, e.geom from spot_effective e
+                     where e.status = 'published' and e.spot_kind = 'campsite' and not is_generic_name(e.name) limit 1)
+          insert into spots (status, spot_kind, geom, country_code, primary_source_kind, published_at)
+          select 'published', 'dump_station', extensions.st_project(k.geom, 50, radians(90)), 'CZ', 'osm', now() from k
+          returning id""")
+        sid = cur.fetchone()[0]
+        cur.execute("select e.name from spot_effective e join spots s on extensions.st_dwithin(s.geom, e.geom, 60) and s.id = %s "
+                    "where e.spot_kind = 'campsite' and e.id <> %s", (sid, sid))
+        parent = cur.fetchone()[0]
+    assert _q(db, "select refresh_spot_context()") >= 1
+    d = anon.rpc("api_spot_detail", p_id=str(sid))
+    assert d["parent_name"] == parent

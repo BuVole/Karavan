@@ -1,7 +1,7 @@
 import { ChevronRight, SearchX } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { KindIcon } from "../icons";
-import { KIND, km } from "../labels";
+import { KIND, km, spotTitle } from "../labels";
 import type { SpotListItem } from "../types";
 import LegalityBadge from "./LegalityBadge";
 import ServiceIcons from "./ServiceIcons";
@@ -53,7 +53,7 @@ export default function SpotList({
                 {s.distance_m != null && ` · ${km(s.distance_m)}`}
                 {s.is_demo && <span className="demo">DEMO</span>}
               </span>
-              <span className="card-title">{s.name ?? KIND[s.spot_kind]}</span>
+              <span className="card-title">{spotTitle(s)}</span>
               <span className="card-row">
                 <LegalityBadge legality={s.legality_display} verifiedAt={s.legality_verified_at} compact />
                 <ServiceIcons spot={s} max={4} />

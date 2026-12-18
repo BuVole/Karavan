@@ -137,3 +137,5 @@ První běh: 967 parkovišť archivováno, 19 duplicit sloučeno, zůstává 1 3
     - Legalitu přespání AI nemění – návrh jde do `moderation_queue`.
     - Nepřebíráme texty ani recenze, katalogy stání nepoužíváme jako zdroj.
     - Vypnutí: `update ai.settings set enabled = false;` Model a denní limit se mění tamtéž.
+
+20. **Výlevka / voda / stání uvnitř kempu** – místo bez vlastního jména (nebo jen „Výlevka“, „Stání pro obytné vozy“…) dostane název nejbližšího pojmenovaného kempu do 400 m: „Výlevka · Autokemp Seč Pláž“, v detailu odkaz „Patří k: …“. Předpočítává `refresh_spot_context()` denně ve 4:55 (po importech) do `app.spot_context`.

@@ -6,6 +6,8 @@ export type LegalityMode = "allowed" | "allowed_or_unknown" | "all";
 export interface SpotListItem {
   id: string;
   name: string | null;
+  /** pojmenovaný kemp, ve kterém leží nepojmenovaná výlevka / voda / stání */
+  parent_name?: string | null;
   spot_kind: string;
   lon: number;
   lat: number;
@@ -27,6 +29,7 @@ export interface SpotListItem {
 }
 
 export interface SpotDetail extends SpotListItem {
+  parent_id?: string | null;
   legality_note: string | null;
   legality_basis: string | null;
   allows_motorhome: "yes" | "no" | "unknown";

@@ -1,6 +1,6 @@
 import { ChevronRight, TriangleAlert, X } from "lucide-react";
 import { KindIcon } from "../icons";
-import { FEE, KIND, km } from "../labels";
+import { FEE, KIND, km, spotTitle } from "../labels";
 import type { SpotListItem } from "../types";
 import LegalityBadge from "./LegalityBadge";
 import ServiceIcons from "./ServiceIcons";
@@ -18,7 +18,7 @@ export default function SpotCard({ spot, hasVehicle, onOpen, onClose }: { spot: 
           {spot.fee !== "unknown" && <> · {FEE[spot.fee]}</>}
           {spot.is_demo && <span className="demo">DEMO</span>}
         </div>
-        <div className="card-title">{spot.name ?? KIND[spot.spot_kind]}</div>
+        <div className="card-title">{spotTitle(spot)}</div>
         <div className="card-row">
           <LegalityBadge legality={spot.legality_display} verifiedAt={spot.legality_verified_at} compact />
           {spot.distance_m != null && <span className="dist">{km(spot.distance_m)}</span>}

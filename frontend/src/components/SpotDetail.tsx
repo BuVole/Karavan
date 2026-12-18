@@ -1,8 +1,8 @@
-import { ArrowLeft, CalendarCheck, Sparkles, Caravan, ExternalLink, Flag, LifeBuoy, Navigation, Star, TriangleAlert, Users } from "lucide-react";
+import { ArrowLeft, CalendarCheck, ChevronRight, Sparkles, Caravan, ExternalLink, Flag, LifeBuoy, Navigation, Star, TriangleAlert, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SvcIcon } from "../icons";
 import { planB, spotDetail } from "../api";
-import { FEE, KIND, LEGALITY, SERVICE_COLS, SOURCE, SVC_LABEL, difference, freshnessHint, km, vehicleCheck, verifiedText } from "../labels";
+import { FEE, KIND, LEGALITY, SERVICE_COLS, SOURCE, SVC_LABEL, difference, freshnessHint, km, vehicleCheck, verifiedText, spotTitle } from "../labels";
 import type { Alternative, Filters, SpotDetail as Detail, SpotListItem } from "../types";
 import type { ActionKind } from "./ActionSheets";
 import LegalityBadge from "./LegalityBadge";
@@ -61,14 +61,19 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
   const checks = vehicleCheck(d, filters.vehicle);
 
   return (
-    <Shell onClose={onClose} title={d.name ?? KIND[d.spot_kind]}>
+    <Shell onClose={onClose} title={spotTitle(d)}>
       <div className="detail-head">
         <div className="card-kicker">
           {KIND[d.spot_kind]} · {FEE[d.fee]}
           {d.price_note && ` (${d.price_note})`}
           {d.is_demo && <span className="demo">DEMO – vymyšlené místo</span>}
         </div>
-        <h1 className="detail-title">{d.name ?? KIND[d.spot_kind]}</h1>
+        <h1 className="detail-title">{spotTitle(d)}</h1>
+        {d.parent_id && d.parent_name && (
+          <button className="parent-link" onClick={() => onPick({ ...d, id: d.parent_id!, name: d.parent_name!, parent_name: null } as never)}>
+            Patří k: <b>{d.parent_name}</b> <ChevronRight size={15} />
+          </button>
+        )}
         <LegalityBadge legality={d.legality_display} verifiedAt={d.legality_verified_at} />
         {d.legality_display === "osm_hint" && (
           <p className="note">Údaj vychází z tagu v OpenStreetMap. Nikdo ho zatím neověřil na místě.</p>
@@ -106,7 +111,7 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
           <h3>Plán B do {radius} km</h3>
           {alts.items.map((a) => (
             <button key={a.id} className="alt" onClick={() => onPick(a)}>
-              <span><strong>{a.name ?? KIND[a.spot_kind]}</strong> · {km(a.distance_m)}</span>
+              <span><strong>{spotTitle(a)}</strong> · {km(a.distance_m)}</span>
               <LegalityBadge legality={a.legality_display} verifiedAt={a.legality_verified_at} compact />
               {alts.origin && <span className="muted">{difference(alts.origin, a)}</span>}
             </button>
@@ -212,7 +217,7 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
             ["report", Flag, "Problém"],
           ] as const).map(([k, I, t]) => (
             <button key={k} className="contrib-btn" disabled={offline}
-              onClick={() => onAction(k, { id: d.id, name: d.name ?? KIND[d.spot_kind] })}>
+              onClick={() => onAction(k, { id: d.id, name: spotTitle(d) })}>
               <I size={20} />
               <span>{t}</span>
             </button>
