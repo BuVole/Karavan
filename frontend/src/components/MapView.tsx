@@ -96,7 +96,8 @@ async function useFallbackBasemap(m: MLMap) {
     if (s.type === "vector") s.attribution = FALLBACK_ATTR;
     if (!m.getSource(id)) m.addSource(id, s as never);
   }
-  const before = m.getLayer("spot-halo") ? "spot-halo" : m.getLayer("clusters") ? "clusters" : undefined;
+  // podklad musí jít POD všechny naše vrstvy (shluky jsou nejníž z nich)
+  const before = (m.getStyle().layers ?? []).find((l) => own.has(l.id))?.id;
   for (const l of st.layers) {
     const layer = { ...l } as Record<string, unknown>;
     const layout = { ...((layer.layout as Record<string, unknown>) ?? {}) };
@@ -192,10 +193,17 @@ export default function MapView({ spots, selectedId, flyTo, me, onBounds, onSele
     };
     // ?podklad=zaloha vynutí zálohu (diagnostika)
     if (new URLSearchParams(location.search).get("podklad") === "zaloha") m.once("load", fallback);
-    const watchdog = window.setTimeout(() => {
-      if (!m.getSource("protomaps")) return;
+    // karta na pozadí mapu nekreslí -> hlídat jen čas, kdy je stránka vidět
+    let watchdog = 0;
+    const check = () => {
+      if (!m.getSource("protomaps") || fellBack) return;
+      if (document.hidden) {
+        document.addEventListener("visibilitychange", () => (watchdog = window.setTimeout(check, 8000)), { once: true });
+        return;
+      }
       if (m.querySourceFeatures("protomaps", { sourceLayer: "earth" }).length === 0) fallback();
-    }, 8000);
+    };
+    watchdog = window.setTimeout(check, 8000);
     m.on("error", (e) => {
       const sid = (e as unknown as { sourceId?: string }).sourceId;
       if (sid === "protomaps") fallback();
