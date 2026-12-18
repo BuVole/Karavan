@@ -1,10 +1,10 @@
-"""Generuje pohled spot_effective do supabase/migrations/20261215000010_view_official.sql.
+"""Generuje pohled spot_effective do supabase/migrations/20261218000015_view_ai.sql.
 
 Starší verze (20261130000002_views.sql, 20261211000008_view_merged.sql) zůstávají beze změny (už jsou nasazené).
 
 Pohled spot_effective skládá atributy za běhu z vrstev v pořadí přednosti:
   app.spot_overlay (redakce / moderované úpravy)  >  partner.listings (jen zapnutí partneři)  >  osm.objects
-  >  official.objects (registr ČSÚ – jen doplňuje, co ostatní neznají)
+  >  ai.objects (fakta dohledaná AI na webu, se zdrojem)  >  official.objects (registr ČSÚ)
 U každého pole vrací i <pole>_src, aby UI ukázalo, odkud údaj je (princip provenance).
 Spustit: python3 scripts/gen_views.py
 """
@@ -18,7 +18,7 @@ ENUM = {  # sloupec -> hodnota znamenající "nevím"
     "laundry": "unknown", "toilets": "unknown", "showers": "unknown",
     "wifi": "unknown", "waste_bins": "unknown", "shop": "unknown", "pets": "unknown",
 }
-LAYERS = [("ov", "editorial"), ("pl", "partner"), ("oo", "osm"), ("rg", "official")]
+LAYERS = [("ov", "editorial"), ("pl", "partner"), ("oo", "osm"), ("ai", "ai"), ("rg", "official")]
 
 
 def col(name: str, unknown: str | None) -> str:
@@ -89,6 +89,7 @@ left join lateral (
   from osm.objects o
   where o.spot_id = s.id and o.gone_at is null
 ) oo on true
+left join ai.objects ai on ai.spot_id = s.id
 left join lateral (
   -- registr ČSÚ: nejnovější živý záznam místa
   select o.* from official.objects o
@@ -115,11 +116,11 @@ create or replace function svc_ok(v svc) returns boolean language sql immutable 
 $$;
 """
 
-out = Path(__file__).resolve().parent.parent / "supabase" / "migrations" / "20261215000010_view_official.sql"
+out = Path(__file__).resolve().parent.parent / "supabase" / "migrations" / "20261218000015_view_ai.sql"
 body = sql.split("create or replace view spot_effective as", 1)[1].split("-- Služba se počítá", 1)[0].rstrip()
 out.write_text(
     "-- GENEROVÁNO scripts/gen_views.py, needitovat ručně\n"
-    "-- spot_effective s vrstvou oficiálního registru (ČSÚ) s nejnižší předností\n"
+    "-- spot_effective: vrstvy redakce > partner > OSM > AI (web) > registr ČSÚ\n"
     "set search_path = public, extensions;\n\n"
     f"create or replace view spot_effective as{body}\n\n"
     "alter view spot_effective set (security_invoker = true);\n"

@@ -131,3 +131,9 @@ První běh: 967 parkovišť archivováno, 19 duplicit sloučeno, zůstává 1 3
 17. **Voda a výlevky z OSM** – kromě výlevek (`amenity=sanitary_dump_station`) importujeme i místa na doplnění vody: `amenity=water_point` a `amenity=drinking_water` jen s `motorhome`/`caravans=yes|designated` (běžné pítka nebereme). Druh místa „Jen servis“, služba voda = ano.
 
 18. **Filtr „určitě se vejdu“** – rozměrové limity zatím v datech prakticky chybí, proto při prázdném výsledku appka vysvětlí proč a nabídne ukázat i místa s neznámým limitem. Místa, kam se vůz prokazatelně nevejde, se schovávají vždy.
+
+19. **Dohledávání na webu přes ChatGPT** – Edge Function `ai-research` (OpenAI Responses API + nástroj `web_search`, strukturovaný výstup). Spouští ji pg_cron v noci (2–5 h) po 2 místech, max `ai.settings.daily_limit` (výchozí 25) míst denně; každé místo znovu nejdřív za 180 dní. Ověření volání tokenem z Supabase Vault (`ai_cron_ok`), klíč `OPENAI_API_KEY` jen v tajemstvích Edge Functions.
+    - AI vrací jen fakta s URL zdroje a jistotou; použijí se jen `high`/`medium` se zdrojem. Výsledek je vrstva `ai.objects` pod OSM a nad ČSÚ; v detailu je fialové upozornění „dohledala AI, neověřeno“ a odkazy na zdroje.
+    - Legalitu přespání AI nemění – návrh jde do `moderation_queue`.
+    - Nepřebíráme texty ani recenze, katalogy stání nepoužíváme jako zdroj.
+    - Vypnutí: `update ai.settings set enabled = false;` Model a denní limit se mění tamtéž.

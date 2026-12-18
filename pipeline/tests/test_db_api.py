@@ -443,3 +443,56 @@ def test_csu_import_not_callable_by_anon(anon):
 def test_sql_classify_water_matches_python(db, tags):
     from app.osm_tags import classify
     assert _q(db, "select osm.classify(%s)", Jsonb(tags)) == classify(tags)
+
+
+# ---------------------------------------------------------------- dohledávání AI (vrstva ai)
+def test_ai_batch_and_save(db, anon):
+    # demo místa AI nikdy nezkoumá -> pro test pár míst „odDEMOujeme“
+    with db.cursor() as cur:
+        cur.execute("""update spots set is_demo = false where id in (
+            select id from spot_effective where status = 'published' and name is not null
+              and spot_kind in ('campsite','caravan_site','parking') order by id limit 4)""")
+    batch = _q(db, "select public.ai_next_batch(2)")
+    assert len(batch["items"]) == 2 and batch["model"]
+    it = batch["items"][0]
+    assert it["name"] and "known" in it
+    res = {
+        "website": "https://kemp-example.cz/",
+        "phone": "+420 123 456 789",
+        "facts": {
+            "electricity": {"value": "yes", "source_url": "https://kemp-example.cz/sluzby", "confidence": "high"},
+            "showers": {"value": "yes", "source_url": "", "confidence": "high"},          # bez zdroje -> ne
+            "laundry": {"value": "yes", "source_url": "https://x.cz", "confidence": "low"},  # nízká jistota -> ne
+            "fee": {"value": "paid", "source_url": "https://kemp-example.cz/cenik", "confidence": "medium"},
+            "max_length_m": {"value": "9,5", "source_url": "https://kemp-example.cz/", "confidence": "high"},
+        },
+        "legality": {"value": "overnight_allowed", "source_url": "https://kemp-example.cz/", "confidence": "high"},
+    }
+    st = _q(db, "select public.ai_save_result(%s, %s)", it["run_id"], Jsonb(res))
+    assert st == {"status": "done", "applied": 3}
+    d = anon.rpc("api_spot_detail", p_id=it["spot_id"])
+    # OSM má přednost; elektřina z AI se ukáže jen tam, kde OSM nic neví
+    if it["known"]["electricity"] == "unknown":
+        assert d["electricity"] == "yes" and d["field_sources"]["electricity"] == "ai"
+    assert d["max_length_m"] == 9.5 or float(d["max_length_m"]) == 9.5
+    assert d["showers"] == it["known"]["showers"] or d["field_sources"].get("showers") != "ai"
+    assert any(s["source_kind"] == "ai" and s["source_url"].startswith("https://kemp-example.cz") for s in d["sources"])
+    # legalitu AI nemění, jen ji pošle do moderace
+    assert _q(db, "select count(*) from moderation_queue where object_id = %s and reason like 'AI návrh%%'", it["spot_id"]) == 1
+    assert d["legality_display"] != "overnight_allowed" or d["legality_basis"] != "editorial"
+    # stejné místo se hned znovu nevybere
+    again = _q(db, "select public.ai_next_batch(50)")
+    assert it["spot_id"] not in {i["spot_id"] for i in again["items"]}
+
+
+def test_ai_daily_limit(db):
+    with db.cursor() as cur:
+        cur.execute("update ai.settings set daily_limit = 0")
+    assert _q(db, "select public.ai_next_batch(5)")["reason"] == "daily_limit"
+    with db.cursor() as cur:
+        cur.execute("update ai.settings set daily_limit = 25")
+
+
+def test_ai_functions_not_for_app(anon):
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        anon.rpc("ai_next_batch", p_limit=1)

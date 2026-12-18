@@ -530,3 +530,9 @@ textarea { resize: vertical; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 @media (max-width: 899px) { .main.has-card .fabs { display: none; } }
+
+.ai-note {
+  display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; padding: 10px 14px; border-radius: var(--r);
+  background: rgba(124, 92, 255, 0.1); color: var(--ink-2); font-size: 0.84rem; line-height: 1.4;
+}
+.ai-note svg { color: #7c5cff; margin-top: 1px; }

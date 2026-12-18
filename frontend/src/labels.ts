@@ -49,6 +49,7 @@ export const SOURCE: Record<string, string> = {
   partner: "Partner",
   editorial: "Redakce",
   official: "Registr ČSÚ",
+  ai: "Web (dohledala AI)",
   user: "Uživatel",
 };
 

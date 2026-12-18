@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarCheck, Caravan, ExternalLink, Flag, LifeBuoy, Navigation, Star, TriangleAlert, Users } from "lucide-react";
+import { ArrowLeft, CalendarCheck, Sparkles, Caravan, ExternalLink, Flag, LifeBuoy, Navigation, Star, TriangleAlert, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SvcIcon } from "../icons";
 import { planB, spotDetail } from "../api";
@@ -144,6 +144,12 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
         )}
         {!filters.vehicle && <p className="muted small">Zadejte rozměry vozidla a porovnáme je s limity.</p>}
       </section>
+
+      {Object.values(d.field_sources).includes("ai") && (
+        <p className="ai-note">
+          <Sparkles size={16} /> Některé údaje dohledala AI na webu (odkazy dole ve Zdrojích). Zatím je nikdo neověřil na místě.
+        </p>
+      )}
 
       <section>
         <h3>Služby</h3>
