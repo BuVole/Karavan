@@ -167,6 +167,9 @@ export async function geocode(q: string): Promise<Place[]> {
       bbox: b && b.length === 4 ? ([b[2], b[0], b[3], b[1]] as [number, number, number, number]) : undefined,
     };
   });
-  geoCache.set(key, out);
-  return out;
+  // bez úředních obvodů („SO ORP …“, „SO POÚ …“) a duplicit jména
+  const seen = new Set<string>();
+  const clean = out.filter((p) => !/^SO (ORP|POÚ) /.test(p.name) && !seen.has(p.name + p.detail) && seen.add(p.name + p.detail));
+  geoCache.set(key, clean);
+  return clean;
 }
