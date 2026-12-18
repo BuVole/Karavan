@@ -474,7 +474,11 @@ def test_ai_batch_and_save(db, anon):
     # OSM má přednost; elektřina z AI se ukáže jen tam, kde OSM nic neví
     if it["known"]["electricity"] == "unknown":
         assert d["electricity"] == "yes" and d["field_sources"]["electricity"] == "ai"
-    assert d["max_length_m"] == 9.5 or float(d["max_length_m"]) == 9.5
+    # AI hodnota se ukáže, pokud ji nepřebije vyšší vrstva (redakce/partner/OSM)
+    if d["field_sources"].get("max_length_m") == "ai":
+        assert float(d["max_length_m"]) == 9.5
+    else:
+        assert d["field_sources"].get("max_length_m") in ("editorial", "partner", "osm")
     assert d["showers"] == it["known"]["showers"] or d["field_sources"].get("showers") != "ai"
     assert any(s["source_kind"] == "ai" and s["source_url"].startswith("https://kemp-example.cz") for s in d["sources"])
     # legalitu AI nemění, jen ji pošle do moderace
@@ -606,3 +610,68 @@ def test_operator_form(db, anon):
     n = _q(db, "select count(*) from app.operator_submissions")
     assert anon.rpc("api_operator_submit", p_spot_id=sid, p_data={"water": "yes"}, p_contact=c, p_hp="spam")["ok"]
     assert _q(db, "select count(*) from app.operator_submissions") == n
+
+
+# ---------------------------------------------------------------- filtry, oblíbená, návrh místa
+def test_extra_filters(anon, db):
+    sid = str(_q(db, "select id from spot_effective where status = 'published' and is_demo order by name limit 1"))
+    with db.cursor() as cur:
+        cur.execute("insert into app.spot_overlay (spot_id, fee, pets) values (%s, 'free', 'yes') "
+                    "on conflict (spot_id) do update set fee = 'free', pets = 'yes'", (sid,))
+    kw = dict(p_bbox=BBOX, p_legality="all", p_show_forbidden=True, p_limit=500)
+    allc = len(anon.rpc("api_search_spots", **kw)["items"])
+    for ex in (["free"], ["pets"], ["free", "pets"]):
+        items = anon.rpc("api_search_spots", p_extra=ex, **kw)["items"]
+        assert any(str(i["id"]) == sid for i in items) and len(items) <= allc
+        if "free" in ex:
+            assert all(i["fee"] == "free" for i in items)
+    yr = anon.rpc("api_search_spots", p_extra=["year_round"], **kw)["items"]
+    assert all(str(i["id"]) != sid for i in yr)
+    with pytest.raises(psycopg.errors.InvalidParameterValue):
+        anon.rpc("api_search_spots", p_bbox=BBOX, p_extra=["hack"])
+
+
+def test_favorites(user, anon):
+    sid = spot_id(anon, "DEMO Kemp 1")
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        anon.rpc("api_set_favorite", p_spot_id=sid, p_on=True)
+    user.rpc("api_set_favorite", p_spot_id=sid, p_on=True)
+    user.rpc("api_set_favorite", p_spot_id=sid, p_on=True)  # podruhé nic nezdvojí
+    favs = user.rpc("api_my_favorites")
+    assert [str(f["id"]) for f in favs].count(str(sid)) == 1
+    user.rpc("api_set_favorite", p_spot_id=sid, p_on=False)
+    assert all(str(f["id"]) != str(sid) for f in user.rpc("api_my_favorites"))
+
+
+def test_propose_spot(user, anon, db):
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        anon.rpc("api_propose_spot", p_lat=49.5, p_lon=15.5, p_kind="parking", p_name="X")
+    r = user.rpc("api_propose_spot", p_lat=49.123, p_lon=15.456, p_kind="caravan_site", p_name="Stání u rybníka",
+                 p_data=Jsonb({"water": "yes", "fee": "free"}), p_note="Rovná plocha", p_overnight="yes")
+    sid = r["id"]
+    with pytest.raises(Exception):  # ještě není zveřejněné
+        anon.rpc("api_spot_detail", p_id=str(sid))
+    with pytest.raises(psycopg.errors.UniqueViolation):  # duplicita do 40 m
+        user.rpc("api_propose_spot", p_lat=49.1231, p_lon=15.4561, p_kind="parking", p_name="Totéž")
+    _q(db, "select spot_publish(%s)", sid)
+    d = anon.rpc("api_spot_detail", p_id=str(sid))
+    assert d["name"] == "Stání u rybníka" and d["water"] == "yes" and d["fee"] == "free"
+    assert d["legality_status"] == "overnight_allowed" and d["legality_basis"] == "user_report"
+
+
+def test_operator_photos(db, anon):
+    sid = str(_q(db, "select id from spot_effective where status = 'published' and spot_kind = 'campsite' order by id desc limit 1"))
+    c = {"name": "Eva", "email": "eva@kemp.cz", "consent": True}
+    r = anon.rpc("api_operator_submit", p_spot_id=sid, p_data={"showers": "yes"}, p_contact=c)
+    good = [{"path": f"inbox/{sid}/{u}.jpg", "category": cat} for u, cat in
+            [("11111111-1111-1111-1111-111111111111", "showers"), ("22222222-2222-2222-2222-222222222222", "toilets")]]
+    with pytest.raises(Exception):  # špatný token
+        anon.rpc("api_operator_photos", p_submission_id=r["id"], p_token="00000000-0000-0000-0000-000000000000", p_photos=Jsonb(good))
+    with pytest.raises(Exception):  # cesta k jinému místu
+        anon.rpc("api_operator_photos", p_submission_id=r["id"], p_token=r["token"],
+                 p_photos=Jsonb([{"path": "inbox/x/11111111-1111-1111-1111-111111111111.jpg", "category": "showers"}]))
+    assert anon.rpc("api_operator_photos", p_submission_id=r["id"], p_token=r["token"], p_photos=Jsonb(good))["photos"] == 2
+    assert "photos" not in anon.rpc("api_spot_detail", p_id=sid)["info"]  # před schválením nic
+    _q(db, "select operator_apply(%s)", r["id"])
+    ph = anon.rpc("api_spot_detail", p_id=sid)["info"]["photos"]
+    assert {p["category"] for p in ph} == {"showers", "toilets"}
