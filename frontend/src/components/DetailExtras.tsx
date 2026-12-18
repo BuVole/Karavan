@@ -111,7 +111,7 @@ export function NearbySection({ items }: { items?: Nearby[] }) {
 type Photo = { title: string; thumb: string; page: string; author: string; license: string };
 const strip = (h: string) => h.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 
-/** Volně licencované fotky z Wikimedia Commons pořízené do 300 m od místa. */
+/** Volně licencované fotky z Wikimedia Commons pořízené do 1 km od místa. */
 export function PhotosSection({ lat, lon }: { lat: number; lon: number }) {
   const [photos, setPhotos] = useState<Photo[] | null>(null);
   useEffect(() => {
@@ -119,7 +119,7 @@ export function PhotosSection({ lat, lon }: { lat: number; lon: number }) {
     const u = new URL("https://commons.wikimedia.org/w/api.php");
     u.search = new URLSearchParams({
       action: "query", format: "json", origin: "*", generator: "geosearch",
-      ggscoord: `${lat}|${lon}`, ggsradius: "300", ggsnamespace: "6", ggslimit: "12",
+      ggscoord: `${lat}|${lon}`, ggsradius: "1000", ggsnamespace: "6", ggslimit: "12",
       prop: "imageinfo", iiprop: "url|extmetadata|mime", iiurlwidth: "480",
       iiextmetadatafilter: "Artist|LicenseShortName|ObjectName",
     }).toString();
@@ -147,7 +147,7 @@ export function PhotosSection({ lat, lon }: { lat: number; lon: number }) {
   if (!photos?.length) return null;
   return (
     <section>
-      <h3><Camera size={18} /> Fotky z okolí <span className="h-sub">do 300 m</span></h3>
+      <h3><Camera size={18} /> Fotky z okolí <span className="h-sub">do 1 km</span></h3>
       <div className="photos">
         {photos.map((p) => (
           <a key={p.page} href={p.page} target="_blank" rel="noopener" className="photo" title={p.title}>
