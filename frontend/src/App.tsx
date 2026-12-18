@@ -206,7 +206,12 @@ export default function App() {
           flyTo={flyTo}
           me={me}
           onBounds={(b) => setBbox(b)}
-          onSelect={(id) => setSelected(id)}
+          onSelect={(id) => {
+            setSelected(id);
+            // na počítači rovnou detail v pravém panelu; na mobilu nejdřív malá karta (detail by zakryl mapu)
+            if (id && window.matchMedia("(min-width: 900px)").matches) setDetailId(id);
+            else if (!id) setDetailId(null);
+          }}
           hoveredId={hovered}
           onHover={setHovered}
         />
