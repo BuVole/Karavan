@@ -784,3 +784,28 @@ def test_trips(user, anon, db):
     assert mine[0]["name"] == "Na Moravu 2" and mine[0]["stops"] == 1
     assert user.rpc("api_delete_trip", p_id=str(r["id"]))["ok"]
     assert user.rpc("api_my_trips") == []
+
+
+def test_offline_pack(db, anon):
+    with db.cursor() as cur:
+        cur.execute("update spots set is_demo = false where id = (select id from spots where status = 'published' order by id limit 1)")
+    _q(db, "select app.build_offline_pack()")
+    info = anon.rpc("api_offline_info")
+    assert info["items"] >= 1 and info["bytes"] > 100
+    p = anon.rpc("api_offline_pack")
+    it = p["items"][0]
+    for k in ("id", "lat", "lon", "legality_display", "water", "field_sources", "year_round", "info"):
+        assert k in it
+    assert "photos" not in it
+
+
+def test_find_places(db, anon):
+    els = [{"type": "node", "id": 1, "lat": 49.56, "lon": 15.94, "tags": {"name": "Žďár nad Sázavou", "place": "town", "population": "20000"}},
+           {"type": "node", "id": 2, "lat": 49.1, "lon": 16.0, "tags": {"name": "Žďár", "place": "village", "population": "300"}},
+           {"type": "node", "id": 3, "lat": 50.1, "lon": 14.4, "tags": {"name": "Praha", "place": "city"}}]
+    _q(db, "select osm.import_places(%s::jsonb)", json.dumps(els))
+    r = anon.rpc("api_find_places", p_q="zdar na")
+    assert r[0]["name"] == "Žďár nad Sázavou"
+    r = anon.rpc("api_find_places", p_q="Žďár")
+    assert {x["name"] for x in r} >= {"Žďár", "Žďár nad Sázavou"} and r[0]["name"] == "Žďár nad Sázavou"
+    assert anon.rpc("api_find_places", p_q="z") == []
