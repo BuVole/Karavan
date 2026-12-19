@@ -67,7 +67,6 @@ export function InfoSection({ info }: { info?: SpotInfo }) {
         </dl>
       )}
       {amen.length > 0 && <p className="small">Vybavení: {amen.join(", ")}</p>}
-      {info.description && <p className="small muted">„{info.description}“</p>}
       <p className="muted small src-note">
         Zdroj: OpenStreetMap{info.csu_season || info.csu_pitches ? ", registr ubytovacích zařízení ČSÚ" : ""}.
       </p>

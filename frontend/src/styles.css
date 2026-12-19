@@ -790,3 +790,7 @@ textarea { resize: vertical; }
 .btn.sm { padding: 6px 12px; font-size: .88rem; }
 .ol-foot p { margin: 4px 0; }
 .banner.offline .link { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; font-weight: 600; }
+.summary { margin: 10px 0 4px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+.summary p { margin: 0 0 6px; line-height: 1.5; font-size: .95rem; }
+.summary-desc { font-style: italic; }
+.legend-ver { margin-top: 6px; }

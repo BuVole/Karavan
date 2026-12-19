@@ -1,3 +1,4 @@
+import { spotSummary } from "../summary";
 import { localDetail } from "../offline";
 import { ArrowLeft, Heart, CalendarCheck, ChevronRight, Sparkles, Caravan, ExternalLink, Flag, LifeBuoy, Navigation, Star, TriangleAlert, Users } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -98,6 +99,16 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
           </button>
         )}
         <LegalityBadge legality={d.legality_display} verifiedAt={d.legality_verified_at} />
+        {(() => {
+          const sum = spotSummary(d);
+          return sum.length > 1 || d.info?.description ? (
+            <div className="summary">
+              <p>{sum.join(" ")}</p>
+              {d.info?.description && <p className="summary-desc">„{d.info.description}“ <small className="muted">– popis z OpenStreetMap</small></p>}
+              <small className="muted">Shrnuto z OpenStreetMap, registru ČSÚ a dalších zdrojů. Může být neúplné.</small>
+            </div>
+          ) : null;
+        })()}
         {d.legality_display === "osm_hint" && (
           <p className="note">Údaj vychází z tagu v OpenStreetMap. Nikdo ho zatím neověřil na místě.</p>
         )}

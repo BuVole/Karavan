@@ -61,6 +61,7 @@ export interface SpotInfo {
   road_limits?: RoadLimit[];
   photos?: { path: string; category: string }[];
   year_round?: "yes" | "no";
+  municipality?: string;
 }
 
 export interface RoadLimit {

@@ -672,6 +672,7 @@ function Legend() {
             ))}
             <li className="muted small">Průhledný pin = dnes hlášeno plno</li>
           </ul>
+          <div className="muted small legend-ver">Verze {new Date(__BUILD__).toLocaleString("cs-CZ", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}</div>
         </div>
       )}
       <button className={`fab sm ${open ? "on" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Legenda" title="Legenda">

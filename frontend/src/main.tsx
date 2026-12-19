@@ -6,6 +6,19 @@ import AdminPanel from "./components/AdminPanel";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/bricolage-grotesque";
 import "./styles.css";
+import { registerSW } from "virtual:pwa-register";
+
+// Nová verze appky: service worker se aktualizuje sám a stránka se znovu načte (autoUpdate).
+// Na nové verze se ptáme při startu, každou hodinu a při každém návratu do appky.
+registerSW({
+  immediate: true,
+  onRegisteredSW(_url, r) {
+    if (!r) return;
+    const check = () => { if (navigator.onLine) r.update().catch(() => {}); };
+    setInterval(check, 60 * 60 * 1000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+  },
+});
 
 const q = new URLSearchParams(location.search);
 const doplnit = q.get("doplnit");

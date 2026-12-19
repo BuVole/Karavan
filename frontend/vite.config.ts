@@ -7,10 +7,12 @@ const base = process.env.VITE_BASE ?? "/";
 
 export default defineConfig({
   base,
+  define: { __BUILD__: JSON.stringify(new Date().toISOString()) },
   plugins: [
     react(),
     VitePWA({
       registerType: "autoUpdate",
+      injectRegister: null, // registrace v src/main.tsx (hlídání nových verzí)
       manifest: {
         name: "Stání – místa pro karavanisty",
         short_name: "Stání",
