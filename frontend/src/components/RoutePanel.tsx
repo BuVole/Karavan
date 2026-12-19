@@ -86,12 +86,16 @@ export default function RoutePanel({ vehicle, me, route, buffer, count, onRoute,
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [open, setOpen] = useState(!route);
+  // na mobilu po výpočtu panel sbalit, ať je vidět mapa
+  const narrow = typeof window !== "undefined" && window.matchMedia("(max-width: 700px)").matches;
+  const [mini, setMini] = useState(!!route && narrow);
 
   const go = async () => {
     if (!from || !to) return;
     setBusy(true);
     setErr(null);
     try {
+      if (narrow) setMini(true);
       onRoute(await computeRoute(from.at, to.at, vehicle),
         { label: from.label, lon: from.at[0], lat: from.at[1] }, { label: to.label, lon: to.at[0], lat: to.at[1] });
       setOpen(false);
@@ -106,11 +110,23 @@ export default function RoutePanel({ vehicle, me, route, buffer, count, onRoute,
     ? `výška ${cs(vehicle.height)} m · ${cs(vehicle.weight)} t · šířka ${cs(vehicle.width)} m · délka ${cs((vehicle.length ?? 0) + (vehicle.type === "car_trailer" ? vehicle.trailer_length ?? 0 : 0) || undefined)} m`
     : null;
 
+  if (route && mini)
+    return (
+      <div className="route-panel glass mini" role="dialog" aria-label="Plán cesty">
+        <button className="rp-mini" onClick={() => setMini(false)} aria-expanded={false}>
+          <RouteIcon size={16} /> <b>{cs(route.km)} km</b> · {dur(route.minutes)} · {count ?? "…"} míst
+          {stops.length ? ` · ${stops.length} zastávek` : ""} <span className="link small">Upravit</span>
+        </button>
+        <button className="icon-btn sm" onClick={onClose} aria-label="Zavřít plán cesty"><X size={16} /></button>
+      </div>
+    );
+
   return (
     <div className="route-panel glass" role="dialog" aria-label="Plán cesty">
       <div className="rp-head">
         <b><RouteIcon size={17} /> Plán cesty</b>
         {route && !open && <button className="link small" onClick={() => setOpen(true)}>Změnit</button>}
+        {route && narrow && <button className="link small" onClick={() => setMini(true)}>Sbalit</button>}
         <button className="icon-btn sm" onClick={onClose} aria-label="Zavřít plán cesty"><X size={16} /></button>
       </div>
 

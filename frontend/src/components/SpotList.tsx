@@ -53,7 +53,7 @@ export default function SpotList({
               <span className="card-kicker">
                 {KIND[s.spot_kind]}
                 {s.along_km != null
-                  ? ` · ${String(s.along_km).replace(".", ",")} km od startu · ${km(s.distance_m ?? 0)} od trasy`
+                  ? ` · km ${String(s.along_km).replace(".", ",")} · ${km(s.distance_m ?? 0)} od trasy`
                   : s.distance_m != null && ` · ${km(s.distance_m)}`}
                 {s.is_demo && <span className="demo">DEMO</span>}
               </span>

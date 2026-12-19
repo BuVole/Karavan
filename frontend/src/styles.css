@@ -761,3 +761,20 @@ textarea { resize: vertical; }
 .rp-save input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; }
 .trip-btn { margin: 6px 0 2px; width: 100%; justify-content: center; }
 .trip-btn.on { background: color-mix(in srgb, #2f6fd6 14%, transparent); color: #2f6fd6; border-color: #2f6fd6; }
+
+/* mobil: úpravy po testu v 375 px */
+.route-panel.mini { flex-direction: row; align-items: center; padding: 6px 8px 6px 12px; }
+.rp-mini { flex: 1; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: none; border: 0; padding: 4px 0; text-align: left; font: inherit; font-size: .9rem; color: var(--ink); cursor: pointer; }
+.rp-mini .link { margin-left: auto; }
+@media (max-width: 480px) {
+  .brand-name, .beta { display: none; }
+  .top { gap: 8px; }
+  .top-actions { gap: 4px; }
+}
+@media (max-width: 700px) {
+  .fabs { bottom: 58px !important; }
+  .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib { font-size: 10px; line-height: 1.3; }
+  .op-seg { border-radius: 14px; }
+  .op-seg button { padding: 8px 11px; min-height: 36px; }
+  .route-panel:not(.mini) { max-height: calc(100dvh - 190px); overflow-y: auto; }
+}
