@@ -43,8 +43,9 @@ create or replace function osm.import_places_from_overpass() returns jsonb
 language plpgsql volatile security definer set search_path = public, extensions as $$
 declare
   q text := '[out:json][timeout:300];area["ISO3166-1"="CZ"][admin_level=2]->.a;'
-    || 'node["place"~"^(city|town|village|hamlet|suburb)$"]["name"](area.a);out tags;';
-  urls text[] := array['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+    || 'node["place"~"^(city|town|village|hamlet|suburb)$"]["name"](area.a);out body;';
+  urls text[] := array['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+                       'https://overpass.private.coffee/api/interpreter'];
   url text; resp record; errs text := '';
 begin
   perform extensions.http_set_curlopt('CURLOPT_TIMEOUT', '330');
