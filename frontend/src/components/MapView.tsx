@@ -31,7 +31,7 @@ const spriteUrl = (dark: boolean) =>
   (import.meta.env.VITE_SPRITE_URL as string | undefined) ??
   `https://protomaps.github.io/basemaps-assets/sprites/v4/${dark ? "dark" : "light"}`;
 // naše vrstvy (podklad se vkládá vždy pod ně)
-const OWN = new Set(["spot-halo", "spot", "spot-icon", "clusters", "cluster-count", "hover-ring", "hover-pin", "hover-icon"]);
+const OWN = new Set(["route-casing", "route-line", "spot-halo", "spot", "spot-icon", "clusters", "cluster-count", "hover-ring", "hover-pin", "hover-icon"]);
 
 // Uvedení zdroje musí být vidět bez klikání (zadání 4.4, OSMF Attribution Guidelines)
 const OSM_ATTRIBUTION =
@@ -170,9 +170,10 @@ interface Props {
   onSelect: (id: string | null) => void;
   hoveredId?: string | null;
   onHover?: (id: string | null) => void;
+  route?: [number, number][] | null;
 }
 
-export default function MapView({ spots, selectedId, flyTo, me, onBounds, onSelect, hoveredId = null, onHover }: Props) {
+export default function MapView({ spots, selectedId, flyTo, me, onBounds, onSelect, hoveredId = null, onHover, route = null }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
   const cb = useRef({ onBounds, onSelect, onHover });
@@ -229,6 +230,14 @@ export default function MapView({ spots, selectedId, flyTo, me, onBounds, onSele
 
     // style.load nečeká na dlaždice podkladu: piny se ukážou i offline / při výpadku basemapy
     m.once("style.load", () => {
+      // trasa (plán cesty) – pod piny
+      m.addSource("route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      m.addLayer({ id: "route-casing", type: "line", source: "route",
+        layout: { "line-join": "round", "line-cap": "round" },
+        paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 6, 6, 12, 10], "line-opacity": 0.9 } });
+      m.addLayer({ id: "route-line", type: "line", source: "route",
+        layout: { "line-join": "round", "line-cap": "round" },
+        paint: { "line-color": "#2f6fd6", "line-width": ["interpolate", ["linear"], ["zoom"], 6, 3.5, 12, 6] } });
       m.addSource("spots", {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
@@ -443,6 +452,24 @@ export default function MapView({ spots, selectedId, flyTo, me, onBounds, onSele
       meMarker.current = new Marker({ element: dot }).setLngLat([me.lon, me.lat]).addTo(m);
     } else meMarker.current.setLngLat([me.lon, me.lat]);
   }, [me]);
+
+  // trasa: vykreslit a zarámovat
+  useEffect(() => {
+    const m = map.current;
+    const put = () => {
+      const src = m?.getSource("route") as GeoJSONSource | undefined;
+      if (!m || !src) return false;
+      src.setData({ type: "FeatureCollection", features: route?.length
+        ? [{ type: "Feature", geometry: { type: "LineString", coordinates: route }, properties: {} }] : [] });
+      if (route?.length) {
+        let [w, s, e, n] = [180, 90, -180, -90];
+        for (const [x, y] of route) { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }
+        m.fitBounds([[w, s], [e, n]], { padding: { top: 170, bottom: 60, left: 40, right: 40 }, maxZoom: 13, duration: 800 });
+      }
+      return true;
+    };
+    if (!put()) m?.once("style.load", put);
+  }, [route]);
 
   useEffect(() => {
     if (flyTo && map.current) map.current.flyTo({ center: [flyTo.lon, flyTo.lat], zoom: flyTo.zoom ?? 11 });

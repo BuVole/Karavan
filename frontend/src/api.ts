@@ -276,3 +276,10 @@ export function adminUsers() {
 export function adminUserSet(id: string, role: string, status: string) {
   return rpc<{ ok: boolean }>("api_admin_user_set", { p_id: id, p_role: role, p_status: status });
 }
+
+// ---------------------------------------------------------------- plán cesty
+export function spotsAlong(line: [number, number][], bufferKm: number, f: Filters, signal?: AbortSignal) {
+  return rpc<{ items: SpotListItem[]; route_km: number }>("api_spots_along", {
+    p_line: line, p_buffer_km: bufferKm, ...common(f), p_limit: 400,
+  }, signal);
+}

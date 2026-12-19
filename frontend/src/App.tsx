@@ -1,9 +1,11 @@
-import { CircleUser, Heart, ShieldCheck, Info, List, LocateFixed, LogOut, Map as MapIcon, MapPinPlus, Moon, Sun, SunMoon, X } from "lucide-react";
+import { Route as RouteIcon, CircleUser, Heart, ShieldCheck, Info, List, LocateFixed, LogOut, Map as MapIcon, MapPinPlus, Moon, Sun, SunMoon, X } from "lucide-react";
 import { useFavorites } from "./favorites";
 import ProposeSheet from "./components/ProposeSheet";
 import { spotTitle } from "./labels";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { configured, myProfile, searchSpots, signOut } from "./api";
+import { configured, myProfile, searchSpots, signOut, spotsAlong } from "./api";
+import RoutePanel from "./components/RoutePanel";
+import { forQuery, type Route } from "./route";
 import ActionSheet, { type ActionKind } from "./components/ActionSheets";
 import LoginSheet from "./components/LoginSheet";
 import { useSession } from "./session";
@@ -77,6 +79,10 @@ export default function App() {
   const [reloadKey, setReloadKey] = useState(0);
   const [menu, setMenu] = useState(false);
   const favs = useFavorites(session);
+  const [routeOpen, setRouteOpen] = useState(false);
+  const [route, setRoute] = useState<Route | null>(null);
+  const [buffer, setBuffer] = useState(5);
+  const [along, setAlong] = useState<SpotListItem[] | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   useEffect(() => {
     if (!session) return setIsAdmin(false);
@@ -138,7 +144,7 @@ export default function App() {
   }, []);
 
   const fetchSpots = useCallback(() => {
-    if (!bbox || offline || !configured) return;
+    if (!bbox || offline || !configured || route) return;
     abort.current?.abort();
     const ac = new AbortController();
     abort.current = ac;
@@ -154,7 +160,19 @@ export default function App() {
         if (e.name !== "AbortError") setError(e.message);
       })
       .finally(() => !ac.signal.aborted && setLoading(false));
-  }, [bbox, filters, offline]);
+  }, [bbox, filters, offline, route]);
+
+  // místa podél trasy
+  useEffect(() => {
+    if (!route) { setAlong(null); return; }
+    const ac = new AbortController();
+    setLoading(true);
+    spotsAlong(forQuery(route.coords), buffer, filters, ac.signal)
+      .then((r) => { setAlong(r.items); setError(null); })
+      .catch((e) => { if (e.name !== "AbortError") setError(e.message); })
+      .finally(() => !ac.signal.aborted && setLoading(false));
+    return () => ac.abort();
+  }, [route, buffer, filters]);
 
   useEffect(() => {
     const t = setTimeout(fetchSpots, 250);
@@ -162,8 +180,8 @@ export default function App() {
   }, [fetchSpots]);
 
   const spots = useMemo(
-    () => (me ? raw.map((s) => ({ ...s, distance_m: haversine(me, s) })) : raw),
-    [raw, me],
+    () => (along ?? (me ? raw.map((s) => ({ ...s, distance_m: haversine(me, s) })) : raw)),
+    [raw, me, along],
   );
   const selectedSpot = spots.find((s) => s.id === selected) ?? null;
 
@@ -251,6 +269,7 @@ export default function App() {
           }}
           hoveredId={hovered}
           onHover={setHovered}
+          route={route?.coords ?? null}
         />
 
         <div className="chrome" ref={chrome}>
@@ -269,6 +288,10 @@ export default function App() {
                   <List size={16} /> <span>Seznam</span>
                 </button>
               </div>
+              <button className={`icon-btn ${routeOpen ? "on" : ""}`} onClick={() => setRouteOpen(!routeOpen)}
+                aria-pressed={routeOpen} aria-label="Plán cesty" title="Plán cesty podle rozměrů vozu">
+                <RouteIcon size={19} />
+              </button>
               <button className="icon-btn" onClick={theme.next}
                 aria-label={`Vzhled: ${theme.pref === "auto" ? "podle systému" : theme.pref === "light" ? "světlý" : "tmavý"}`}
                 title={`Vzhled: ${theme.pref === "auto" ? "podle systému" : theme.pref === "light" ? "světlý" : "tmavý"} (klepnutím přepnete)`}>
@@ -320,6 +343,13 @@ export default function App() {
           />
 
           <FilterBar filters={filters} onChange={setFilters} onVehicle={() => setVehicleOpen(true)} />
+          {routeOpen && (
+            <RoutePanel vehicle={filters.vehicle} me={me} route={route} buffer={buffer} count={along?.length ?? null}
+              onRoute={(r) => { setRoute(r); setSelected(null); }}
+              onBuffer={setBuffer}
+              onClose={() => { setRouteOpen(false); setRoute(null); }}
+              onEditVehicle={() => setVehicleOpen(true)} />
+          )}
 
           <div className="banners">
             {!configured && (

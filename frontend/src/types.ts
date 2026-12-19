@@ -25,6 +25,7 @@ export interface SpotListItem {
   showers: Svc;
   full_reports: number;
   distance_m: number | null;
+  along_km?: number;
   vehicle_fit: 0 | 1 | 2;
 }
 

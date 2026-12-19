@@ -28,19 +28,21 @@ export default function SpotList({
     if (!hoveredId || inList.current) return;
     box.current?.querySelector(`[data-id="${hoveredId}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [hoveredId]);
+  const along = spots.length > 0 && spots[0].along_km != null;
   const sorted = [...spots].sort((a, b) =>
-    sort === "freshness"
+    along ? (a.along_km ?? 0) - (b.along_km ?? 0)
+    : sort === "freshness"
       ? b.freshness_score - a.freshness_score
       : (a.distance_m ?? Infinity) - (b.distance_m ?? Infinity) || b.vehicle_fit - a.vehicle_fit,
   );
   return (
     <div className="list" ref={box} onMouseEnter={() => (inList.current = true)} onMouseLeave={() => { inList.current = false; onHover?.(null); }}>
       <div className="list-head">
-        <span><b>{spots.length}</b> míst ve výřezu</span>
-        <div className="seg-toggle sm" role="radiogroup" aria-label="Řazení">
+        <span><b>{spots.length}</b> {along ? "míst podél trasy" : "míst ve výřezu"}</span>
+        {!along && <div className="seg-toggle sm" role="radiogroup" aria-label="Řazení">
           <button role="radio" aria-checked={sort === "distance"} className={sort === "distance" ? "on" : ""} onClick={() => onSort("distance")}>Nejblíž</button>
           <button role="radio" aria-checked={sort === "freshness"} className={sort === "freshness" ? "on" : ""} onClick={() => onSort("freshness")}>Nejčerstvější</button>
-        </div>
+        </div>}
       </div>
       <div className="list-items">
         {sorted.map((s) => (
@@ -50,7 +52,9 @@ export default function SpotList({
             <span className="li-main">
               <span className="card-kicker">
                 {KIND[s.spot_kind]}
-                {s.distance_m != null && ` · ${km(s.distance_m)}`}
+                {s.along_km != null
+                  ? ` · ${String(s.along_km).replace(".", ",")} km od startu · ${km(s.distance_m ?? 0)} od trasy`
+                  : s.distance_m != null && ` · ${km(s.distance_m)}`}
                 {s.is_demo && <span className="demo">DEMO</span>}
               </span>
               <span className="card-title">{spotTitle(s)}</span>

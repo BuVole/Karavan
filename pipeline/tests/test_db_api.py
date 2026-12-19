@@ -743,3 +743,24 @@ def test_admin_more(db, user, anon):
     finally:
         with db.cursor() as cur:
             cur.execute("update profiles set role = 'user' where id = %s", (USER,))
+
+
+# ---------------------------------------------------------------- plán cesty
+def test_spots_along(db, anon):
+    sid, lon, lat = None, None, None
+    with db.cursor() as cur:
+        cur.execute("select id, extensions.st_x(geom::extensions.geometry), extensions.st_y(geom::extensions.geometry) "
+                    "from spot_effective where status = 'published' and legality_display <> 'forbidden' order by id limit 1")
+        sid, lon, lat = cur.fetchone()
+    line = [[lon - 0.3, lat - 0.002], [lon, lat - 0.01], [lon + 0.3, lat + 0.002]]  # cca 1 km od místa
+    r = anon.rpc("api_spots_along", p_line=line, p_buffer_km=3, p_legality="all", p_show_forbidden=True)
+    ids = [str(i["id"]) for i in r["items"]]
+    assert str(sid) in ids and r["route_km"] > 30
+    along = [float(i["along_km"]) for i in r["items"]]
+    assert along == sorted(along)
+    far = anon.rpc("api_spots_along", p_line=[[lon - 0.3, lat + 0.5], [lon + 0.3, lat + 0.5]], p_buffer_km=3,
+                   p_legality="all", p_show_forbidden=True)["items"]
+    assert str(sid) not in [str(i["id"]) for i in far]
+    with pytest.raises(psycopg.errors.InvalidParameterValue):
+        anon.rpc("api_spots_along", p_line=[[lon, lat]], p_buffer_km=3)
+    assert anon.rpc("api_config")["router"] == "valhalla"
