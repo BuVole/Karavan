@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { ArrowDownUp, LocateFixed, Route as RouteIcon, X } from "lucide-react";
-import { geocode, type Place } from "../api";
+import { ArrowDownUp, LocateFixed, Navigation, Route as RouteIcon, Save, X } from "lucide-react";
+import { geocode, type Place, type TripEnd } from "../api";
+import { spotTitle } from "../labels";
 import { computeRoute, type LonLat, type Route } from "../route";
-import type { Vehicle } from "../types";
+import type { SpotListItem, Vehicle } from "../types";
 
 /** Plán cesty: odkud → kam, trasa podle rozměrů vozu, místa podél ní. */
 type Pt = { label: string; at: LonLat } | null;
@@ -60,7 +61,13 @@ interface Props {
   route: Route | null;
   buffer: number;
   count: number | null;
-  onRoute: (r: Route | null) => void;
+  onRoute: (r: Route | null, from: TripEnd | null, to: TripEnd | null) => void;
+  ends: { from: TripEnd | null; to: TripEnd | null };
+  stops: SpotListItem[];
+  onRemoveStop: (id: string) => void;
+  onOpenStop: (s: SpotListItem) => void;
+  tripName: string | null;
+  onSave: (name: string) => Promise<void>;
   onBuffer: (km: number) => void;
   onClose: () => void;
   onEditVehicle: () => void;
@@ -69,9 +76,13 @@ interface Props {
 const dur = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`);
 const cs = (n?: number) => (n == null ? "?" : String(n).replace(".", ","));
 
-export default function RoutePanel({ vehicle, me, route, buffer, count, onRoute, onBuffer, onClose, onEditVehicle }: Props) {
-  const [from, setFrom] = useState<Pt>(me ? { label: "Moje poloha", at: [me.lon, me.lat] } : null);
-  const [to, setTo] = useState<Pt>(null);
+export default function RoutePanel({ vehicle, me, route, buffer, count, onRoute, onBuffer, onClose, onEditVehicle,
+  ends, stops, onRemoveStop, onOpenStop, tripName, onSave }: Props) {
+  const toPt = (e: TripEnd | null): Pt => (e && e.lon != null ? { label: e.label, at: [e.lon, e.lat] } : null);
+  const [from, setFrom] = useState<Pt>(toPt(ends.from) ?? (me ? { label: "Moje poloha", at: [me.lon, me.lat] } : null));
+  const [to, setTo] = useState<Pt>(toPt(ends.to));
+  const [name, setName] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [open, setOpen] = useState(!route);
@@ -81,7 +92,8 @@ export default function RoutePanel({ vehicle, me, route, buffer, count, onRoute,
     setBusy(true);
     setErr(null);
     try {
-      onRoute(await computeRoute(from.at, to.at, vehicle));
+      onRoute(await computeRoute(from.at, to.at, vehicle),
+        { label: from.label, lon: from.at[0], lat: from.at[1] }, { label: to.label, lon: to.at[0], lat: to.at[1] });
       setOpen(false);
     } catch (e) {
       setErr((e as Error).message);
@@ -126,6 +138,45 @@ export default function RoutePanel({ vehicle, me, route, buffer, count, onRoute,
             od trasy{count != null ? `: ${count}` : ""}
           </label>
           {route.warnings.length > 0 && <small className="muted">{route.warnings[0]}</small>}
+        </div>
+      )}
+
+      {route && (
+        <div className="rp-stops">
+          <small><b>Zastávky</b>{tripName ? ` · ${tripName}` : ""}</small>
+          {stops.length === 0 && <small className="muted">Otevřete místo podél trasy a dejte „Přidat do trasy“.</small>}
+          <ol>
+            {stops.map((s) => (
+              <li key={s.id}>
+                <button className="link" onClick={() => onOpenStop(s)}>{spotTitle(s)}</button>
+                {s.along_km != null && <small className="muted"> · km {String(s.along_km).replace(".", ",")}</small>}
+                <button className="icon-btn sm" aria-label="Odebrat zastávku" onClick={() => onRemoveStop(s.id)}><X size={14} /></button>
+              </li>
+            ))}
+          </ol>
+          <div className="rp-actions">
+            {from && to && (
+              <a className="btn" target="_blank" rel="noopener"
+                href={`https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${from.at[1]},${from.at[0]}&destination=${to.at[1]},${to.at[0]}${stops.length ? `&waypoints=${stops.slice(0, 9).map((s) => `${s.lat},${s.lon}`).join("|")}` : ""}`}>
+                <Navigation size={15} /> Navigovat přes zastávky
+              </a>
+            )}
+            {name === null ? (
+              <button className="btn primary" onClick={() => setName(tripName ?? (from && to ? `${from.label} → ${to.label}` : "Moje trasa"))}>
+                <Save size={15} /> {tripName ? "Uložit změny" : "Uložit trasu"}
+              </button>
+            ) : (
+              <form className="rp-save" onSubmit={async (e) => {
+                e.preventDefault();
+                setSaving(true);
+                try { await onSave(name); setName(null); } catch { /* přihlášení nebo chyba se ukáže jinde */ } finally { setSaving(false); }
+              }}>
+                <input value={name} maxLength={80} autoFocus onChange={(e) => setName(e.target.value)} aria-label="Název trasy" />
+                <button className="btn primary" disabled={saving || !name.trim()}>{saving ? "Ukládám…" : "Uložit"}</button>
+              </form>
+            )}
+          </div>
+          {stops.length > 9 && <small className="muted">Google Mapy vezmou jen prvních 9 zastávek.</small>}
         </div>
       )}
       <small className="muted rp-attr">Trasa: Valhalla / FOSSGIS, data © OpenStreetMap. Omezení výšky a hmotnosti jsou jen tam, kde je má OSM – značení na místě má vždy přednost.</small>

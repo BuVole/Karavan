@@ -30,9 +30,11 @@ interface Props {
   onAction: (kind: ActionKind, spot: { id: string; name: string }) => void;
   isFav: boolean;
   onFav: () => void;
+  inTrip?: boolean | null;
+  onTrip?: () => void;
 }
 
-export default function SpotDetail({ id, filters, offline, reloadKey, onClose, onPick, onAction, isFav, onFav }: Props) {
+export default function SpotDetail({ id, filters, offline, reloadKey, onClose, onPick, onAction, isFav, onFav, inTrip = null, onTrip }: Props) {
   const [d, setD] = useState<Detail | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [alts, setAlts] = useState<{ origin: SpotListItem | null; items: Alternative[]; message: string | null } | null>(null);
@@ -80,6 +82,11 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
             <Heart size={22} fill={isFav ? "currentColor" : "none"} />
           </button>
         </div>
+        {inTrip !== null && (
+          <button className={`btn trip-btn ${inTrip ? "on" : ""}`} onClick={onTrip}>
+            {inTrip ? "✓ V trase – odebrat" : "+ Přidat do trasy"}
+          </button>
+        )}
         {d.parent_id && d.parent_name && (
           <button className="parent-link" onClick={() => onPick({ ...d, id: d.parent_id!, name: d.parent_name!, parent_name: null } as never)}>
             Patří k: <b>{d.parent_name}</b> <ChevronRight size={15} />

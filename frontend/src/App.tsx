@@ -1,9 +1,9 @@
-import { Route as RouteIcon, CircleUser, Heart, ShieldCheck, Info, List, LocateFixed, LogOut, Map as MapIcon, MapPinPlus, Moon, Sun, SunMoon, X } from "lucide-react";
+import { Map as MapsIcon, Route as RouteIcon, CircleUser, Heart, ShieldCheck, Info, List, LocateFixed, LogOut, Map as MapIcon, MapPinPlus, Moon, Sun, SunMoon, X } from "lucide-react";
 import { useFavorites } from "./favorites";
 import ProposeSheet from "./components/ProposeSheet";
 import { spotTitle } from "./labels";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { configured, myProfile, searchSpots, signOut, spotsAlong } from "./api";
+import { configured, deleteTrip, myProfile, myTrips, saveTrip, searchSpots, signOut, spotsAlong, tripGet, type TripEnd } from "./api";
 import RoutePanel from "./components/RoutePanel";
 import { forQuery, type Route } from "./route";
 import ActionSheet, { type ActionKind } from "./components/ActionSheets";
@@ -83,6 +83,38 @@ export default function App() {
   const [route, setRoute] = useState<Route | null>(null);
   const [buffer, setBuffer] = useState(5);
   const [along, setAlong] = useState<SpotListItem[] | null>(null);
+  const [ends, setEnds] = useState<{ from: TripEnd | null; to: TripEnd | null }>({ from: null, to: null });
+  const [stopIds, setStopIds] = useState<string[]>([]);
+  const [tripId, setTripId] = useState<string | null>(null);
+  const [tripName, setTripName] = useState<string | null>(null);
+  const [tripsOpen, setTripsOpen] = useState(false);
+  const [trips, setTrips] = useState<Awaited<ReturnType<typeof myTrips>> | null>(null);
+  const [stopCache, setStopCache] = useState<Record<string, SpotListItem>>({});
+  const closeRoute = () => {
+    setRouteOpen(false); setRoute(null); setStopIds([]); setTripId(null); setTripName(null); setEnds({ from: null, to: null });
+  };
+  const toggleStop = (s: SpotListItem) => {
+    setStopCache((c) => ({ ...c, [s.id]: s }));
+    setStopIds((ids) => (ids.includes(s.id) ? ids.filter((x) => x !== s.id) : [...ids, s.id]));
+  };
+  const openTrip = async (id: string) => {
+    try {
+      const t = await tripGet(id);
+      setTripsOpen(false);
+      setMenu(false);
+      setRoute({ coords: t.coords, km: Number(t.route_km), minutes: t.minutes, byVehicle: t.by_vehicle, warnings: [] });
+      setBuffer(Number(t.buffer_km));
+      setEnds({ from: t.from, to: t.to });
+      setStopCache((c) => Object.fromEntries([...Object.entries(c), ...t.stops.map((s) => [s.id, s])]));
+      setStopIds(t.stops.map((s) => s.id));
+      setTripId(t.id);
+      setTripName(t.name);
+      setRouteOpen(true);
+      setView("map");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
   const [isAdmin, setIsAdmin] = useState(false);
   useEffect(() => {
     if (!session) return setIsAdmin(false);
@@ -308,6 +340,9 @@ export default function App() {
                       <button role="menuitem" onClick={() => { setFavOpen(true); setMenu(false); }}>
                         <Heart size={16} /> Oblíbená místa{favs.items.length ? ` (${favs.items.length})` : ""}
                       </button>
+                      <button role="menuitem" onClick={() => { setTripsOpen(true); setMenu(false); myTrips().then(setTrips, (e) => setError(e.message)); }}>
+                        <MapsIcon size={16} /> Moje trasy
+                      </button>
                       <button role="menuitem" onClick={startPropose}>
                         <MapPinPlus size={16} /> Přidat nové místo
                       </button>
@@ -344,11 +379,31 @@ export default function App() {
 
           <FilterBar filters={filters} onChange={setFilters} onVehicle={() => setVehicleOpen(true)} />
           {routeOpen && (
-            <RoutePanel vehicle={filters.vehicle} me={me} route={route} buffer={buffer} count={along?.length ?? null}
-              onRoute={(r) => { setRoute(r); setSelected(null); }}
+            <RoutePanel key={tripId ?? "new"} vehicle={filters.vehicle} me={me} route={route} buffer={buffer} count={along?.length ?? null}
+              onRoute={(r, f, t) => { setRoute(r); setEnds({ from: f, to: t }); setSelected(null); }}
               onBuffer={setBuffer}
-              onClose={() => { setRouteOpen(false); setRoute(null); }}
-              onEditVehicle={() => setVehicleOpen(true)} />
+              onClose={closeRoute}
+              onEditVehicle={() => setVehicleOpen(true)}
+              ends={ends}
+              stops={stopIds.map((id) => ({ ...(stopCache[id] ?? {}), ...(along?.find((a) => a.id === id) ?? {}) }) as SpotListItem)
+                .filter((s) => s.id).sort((a, b) => (a.along_km ?? 0) - (b.along_km ?? 0))}
+              onRemoveStop={(id) => setStopIds((x) => x.filter((y) => y !== id))}
+              onOpenStop={(s) => { setSelected(s.id); setDetailId(s.id); setFlyTo({ lon: s.lon, lat: s.lat, zoom: 12, key: Date.now() }); }}
+              tripName={tripName}
+              onSave={async (name) => {
+                if (!session) {
+                  setLogin({ reason: "Trasy se ukládají k vašemu účtu. Stačí e-mail." });
+                  throw new Error("login");
+                }
+                if (!route) return;
+                const ordered = stopIds.map((id) => along?.find((a) => a.id === id) ?? stopCache[id]).filter(Boolean)
+                  .sort((a, b) => (a!.along_km ?? 0) - (b!.along_km ?? 0)).map((s) => s!.id);
+                const r = await saveTrip({ id: tripId, name, from: ends.from, to: ends.to, line: forQuery(route.coords),
+                  km: route.km, minutes: route.minutes, byVehicle: route.byVehicle, bufferKm: buffer, stops: ordered });
+                setTripId(r.id);
+                setTripName(name);
+                setToast("Trasa je uložená. Najdete ji v menu účtu pod „Moje trasy“.");
+              }} />
           )}
 
           <div className="banners">
@@ -437,6 +492,8 @@ export default function App() {
           offline={offline}
           reloadKey={reloadKey}
           onAction={startAction}
+          inTrip={route ? stopIds.includes(detailId) : null}
+          onTrip={() => { const s = spots.find((x) => x.id === detailId) ?? stopCache[detailId]; if (s) toggleStop(s); }}
           isFav={favs.ids.has(detailId)}
           onFav={() => toggleFav(detailId)}
           onClose={() => setDetailId(null)}
@@ -478,6 +535,30 @@ export default function App() {
 
       {propose && (
         <ProposeSheet at={propose} onClose={() => setPropose(null)} onSaved={(m) => { setPropose(null); setToast(m); }} />
+      )}
+
+      {tripsOpen && (
+        <div className="sheet-backdrop" onClick={() => setTripsOpen(false)}>
+          <div className="sheet" role="dialog" aria-label="Moje trasy" onClick={(e) => e.stopPropagation()}>
+            <h2><MapsIcon size={20} /> Moje trasy</h2>
+            {trips === null && <p className="muted">Načítám…</p>}
+            {trips?.length === 0 && <p className="muted">Zatím žádná. Naplánujte trasu tlačítkem se silnicí nahoře a uložte ji.</p>}
+            <ul className="fav-list">
+              {trips?.map((t) => (
+                <li key={t.id}>
+                  <button className="fav-item" onClick={() => openTrip(t.id)}>
+                    <span><b>{t.name}</b><small className="muted"> · {String(t.route_km).replace(".", ",")} km · {t.stops} zastávek</small></span>
+                  </button>
+                  <button className="icon-btn sm" aria-label="Smazat trasu" onClick={() => {
+                    if (!confirm(`Smazat trasu „${t.name}“?`)) return;
+                    deleteTrip(t.id).then(() => { setTrips((x) => x?.filter((y) => y.id !== t.id) ?? null); if (tripId === t.id) closeRoute(); });
+                  }}><X size={16} /></button>
+                </li>
+              ))}
+            </ul>
+            <div className="actions"><button className="ghost" onClick={() => setTripsOpen(false)}>Zavřít</button></div>
+          </div>
+        </div>
       )}
 
       {favOpen && (

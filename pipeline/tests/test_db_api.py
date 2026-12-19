@@ -764,3 +764,23 @@ def test_spots_along(db, anon):
     with pytest.raises(psycopg.errors.InvalidParameterValue):
         anon.rpc("api_spots_along", p_line=[[lon, lat]], p_buffer_km=3)
     assert anon.rpc("api_config")["router"] == "valhalla"
+
+
+def test_trips(user, anon, db):
+    ids = [str(x) for x in [_q(db, "select id from spot_effective where status='published' order by id limit 1"),
+                            _q(db, "select id from spot_effective where status='published' order by id desc limit 1")]]
+    line = [[14.43, 50.07], [15.5, 49.6], [16.6, 49.19]]
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        anon.rpc("api_save_trip", p_id=None, p_name="X", p_from=None, p_to=None, p_line=line, p_km=210, p_minutes=140,
+                 p_by_vehicle=True, p_buffer_km=5, p_stops=ids)
+    r = user.rpc("api_save_trip", p_id=None, p_name="Na Moravu", p_from=Jsonb({"label": "Praha", "lon": 14.43, "lat": 50.07}),
+                 p_to=Jsonb({"label": "Brno", "lon": 16.6, "lat": 49.19}), p_line=line, p_km=210, p_minutes=140,
+                 p_by_vehicle=True, p_buffer_km=5, p_stops=ids)
+    t = user.rpc("api_trip_get", p_id=str(r["id"]))
+    assert t["name"] == "Na Moravu" and len(t["coords"]) == 3 and [str(s["id"]) for s in t["stops"]] == ids
+    user.rpc("api_save_trip", p_id=str(r["id"]), p_name="Na Moravu 2", p_from=Jsonb({}), p_to=Jsonb({}), p_line=line,
+             p_km=210, p_minutes=140, p_by_vehicle=True, p_buffer_km=10, p_stops=ids[:1])
+    mine = user.rpc("api_my_trips")
+    assert mine[0]["name"] == "Na Moravu 2" and mine[0]["stops"] == 1
+    assert user.rpc("api_delete_trip", p_id=str(r["id"]))["ok"]
+    assert user.rpc("api_my_trips") == []

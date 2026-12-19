@@ -283,3 +283,22 @@ export function spotsAlong(line: [number, number][], bufferKm: number, f: Filter
     p_line: line, p_buffer_km: bufferKm, ...common(f), p_limit: 400,
   }, signal);
 }
+export type TripEnd = { label: string; lon: number; lat: number };
+export function saveTrip(p: { id: string | null; name: string; from: TripEnd | null; to: TripEnd | null; line: [number, number][];
+  km: number; minutes: number; byVehicle: boolean; bufferKm: number; stops: string[] }) {
+  return rpc<{ ok: boolean; id: string }>("api_save_trip", {
+    p_id: p.id, p_name: p.name, p_from: p.from ?? {}, p_to: p.to ?? {}, p_line: p.line, p_km: p.km, p_minutes: p.minutes,
+    p_by_vehicle: p.byVehicle, p_buffer_km: p.bufferKm, p_stops: p.stops,
+  });
+}
+export function myTrips() {
+  return rpc<{ id: string; name: string; from_label: string | null; to_label: string | null; route_km: number; minutes: number;
+    updated_at: string; stops: number }[]>("api_my_trips", {});
+}
+export function tripGet(id: string) {
+  return rpc<{ id: string; name: string; route_km: number; minutes: number; by_vehicle: boolean; buffer_km: number;
+    from: TripEnd; to: TripEnd; coords: [number, number][]; stops: SpotListItem[] }>("api_trip_get", { p_id: id });
+}
+export function deleteTrip(id: string) {
+  return rpc<{ ok: boolean }>("api_delete_trip", { p_id: id });
+}
