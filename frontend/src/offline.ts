@@ -6,7 +6,7 @@ import type { Filters, SpotDetail, SpotListItem } from "./types";
 
 export const PMTILES_URL = import.meta.env.VITE_PMTILES_URL as string | undefined;
 const MAXZ = 13;
-const AVG_TILE_KB = 28; // odhad pro zobrazení velikosti před stažením
+const AVG_TILE_KB = 40; // odhad pro zobrazení velikosti před stažením
 
 export type Region = { id: string; name: string; bbox: [number, number, number, number] };
 export const REGIONS: Region[] = [
