@@ -371,7 +371,7 @@ export default function App() {
                 </span>
               </div>
             )}
-            {clamped && !error && view === "map" && (
+            {clamped && !route && !error && view === "map" && (
               <div className="banner info">Velký výřez – ukazuji místa kolem středu. Přibližte pro celé okolí.</div>
             )}
             {vehicleNudge && (
