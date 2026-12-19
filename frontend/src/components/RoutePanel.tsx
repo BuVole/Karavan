@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowDownUp, LocateFixed, Navigation, Route as RouteIcon, Save, X } from "lucide-react";
-import { geocode, type Place, type TripEnd } from "../api";
+import { findPlaces, geocode, type Place, type TripEnd } from "../api";
 import { spotTitle } from "../labels";
 import { computeRoute, type LonLat, type Route } from "../route";
 import type { SpotListItem, Vehicle } from "../types";
@@ -15,6 +15,14 @@ function PlaceInput({ label, value, onPick, me }: {
   const [hits, setHits] = useState<Place[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [typing, setTyping] = useState(false);
+  // našeptávač obcí při psaní (vlastní data, ne Nominatim)
+  useEffect(() => {
+    if (!typing || value || q.trim().length < 2) return;
+    const ac = new AbortController();
+    const h = setTimeout(() => findPlaces(q.trim(), ac.signal).then(setHits, () => {}), 200);
+    return () => { ac.abort(); clearTimeout(h); };
+  }, [q, typing, value]);
   const find = async () => {
     setErr(null);
     setBusy(true);
@@ -32,8 +40,8 @@ function PlaceInput({ label, value, onPick, me }: {
     <div className="rp-field">
       <small>{label}</small>
       <div className="rp-input">
-        <input value={value ? value.label : q} placeholder="Obec nebo adresa, pak Enter"
-          onChange={(e) => { setQ(e.target.value); if (value) onPick(null); setHits([]); }}
+        <input value={value ? value.label : q} placeholder="Začněte psát obec…"
+          onChange={(e) => { setQ(e.target.value); setTyping(true); if (value) onPick(null); if (e.target.value.trim().length < 2) setHits([]); }}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); find(); } }} />
         {me && !value && (
           <button type="button" className="icon-btn sm" title="Moje poloha" aria-label="Moje poloha"
@@ -46,7 +54,7 @@ function PlaceInput({ label, value, onPick, me }: {
       {hits.length > 0 && !value && (
         <ul className="rp-hits">
           {hits.map((h, i) => (
-            <li key={i}><button type="button" onClick={() => { onPick({ label: h.name, at: [h.lon, h.lat] }); setHits([]); }}>
+            <li key={i}><button type="button" onClick={() => { onPick({ label: h.name, at: [h.lon, h.lat] }); setHits([]); setTyping(false); }}>
               <b>{h.name}</b> <small className="muted">{h.detail}</small></button></li>
           ))}
         </ul>

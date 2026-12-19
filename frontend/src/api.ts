@@ -302,3 +302,12 @@ export function tripGet(id: string) {
 export function deleteTrip(id: string) {
   return rpc<{ ok: boolean }>("api_delete_trip", { p_id: id });
 }
+
+// ---------------------------------------------------------------- našeptávač obcí (vlastní tabulka z OSM)
+export const rpcPublic = rpc;
+const PLACE_KIND: Record<string, string> = { city: "město", town: "město", village: "obec", hamlet: "osada", suburb: "část obce" };
+export async function findPlaces(q: string, signal?: AbortSignal): Promise<Place[]> {
+  const r = await rpc<{ name: string; place: string; county: string | null; lat: number; lon: number }[]>(
+    "api_find_places", { p_q: q, p_limit: 6 }, signal);
+  return r.map((x) => ({ name: x.name, detail: [PLACE_KIND[x.place] ?? x.place, x.county].filter(Boolean).join(" · "), lat: x.lat, lon: x.lon }));
+}

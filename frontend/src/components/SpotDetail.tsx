@@ -1,3 +1,4 @@
+import { localDetail } from "../offline";
 import { ArrowLeft, Heart, CalendarCheck, ChevronRight, Sparkles, Caravan, ExternalLink, Flag, LifeBuoy, Navigation, Star, TriangleAlert, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SvcIcon } from "../icons";
@@ -44,7 +45,11 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
     setD(null);
     setAlts(null);
     setErr(null);
-    spotDetail(id).then(setD, (e) => setErr(e.message));
+    spotDetail(id).then(setD, async (e) => {
+      const local = await localDetail(id).catch(() => null);
+      if (local) setD(local);
+      else setErr(navigator.onLine ? e.message : "Jste offline a toto místo není ve staženém balíčku.");
+    });
   }, [id, reloadKey]);
 
   const openPlanB = (r = radius) => {

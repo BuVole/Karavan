@@ -26,10 +26,18 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Shell aplikace offline (3.4). Regionální balíčky (PMTiles + místa) řeší fáze 2.
+        // Shell aplikace offline (3.4). Regionální balíčky (dlaždice + místa) řeší src/offline.ts.
         globPatterns: ["**/*.{js,css,html,svg,woff2}"],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallbackDenylist: [/^\/v1\//],
+        // písma a ikony mapového podkladu pro offline (dlaždice si ukládá appka sama do IndexedDB)
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/protomaps\.github\.io\/basemaps-assets\//,
+            handler: "CacheFirst",
+            options: { cacheName: "basemap-assets", expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 90 } },
+          },
+        ],
       },
     }),
   ],

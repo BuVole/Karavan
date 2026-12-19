@@ -19,6 +19,7 @@ import { KIND_ICON } from "../icons";
 import { isDark } from "../theme";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { Protocol } from "pmtiles";
+import { offlineFirst } from "../offline";
 import { useEffect, useRef } from "react";
 import { LEGALITY } from "../labels";
 import type { SpotListItem } from "../types";
@@ -45,7 +46,8 @@ let protocolAdded = false;
 function baseStyle(): StyleSpecification {
   if (PMTILES_URL) {
     if (!protocolAdded) {
-      addProtocol("pmtiles", new Protocol().tile);
+      // dlaždice nejdřív z offline balíčku v telefonu, jinak ze serveru
+      addProtocol("pmtiles", offlineFirst(new Protocol().tilev4 as never) as never);
       protocolAdded = true;
     }
     return {

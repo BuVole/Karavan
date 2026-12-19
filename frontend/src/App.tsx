@@ -1,10 +1,12 @@
-import { Map as MapsIcon, Route as RouteIcon, CircleUser, Heart, ShieldCheck, Info, List, LocateFixed, LogOut, Map as MapIcon, MapPinPlus, Moon, Sun, SunMoon, X } from "lucide-react";
+import { CloudDownload, Map as MapsIcon, Route as RouteIcon, CircleUser, Heart, ShieldCheck, Info, List, LocateFixed, LogOut, Map as MapIcon, MapPinPlus, Moon, Sun, SunMoon, X } from "lucide-react";
 import { useFavorites } from "./favorites";
 import ProposeSheet from "./components/ProposeSheet";
 import { spotTitle } from "./labels";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { configured, deleteTrip, myProfile, myTrips, saveTrip, searchSpots, signOut, spotsAlong, tripGet, type TripEnd } from "./api";
 import RoutePanel from "./components/RoutePanel";
+import OfflineSheet from "./components/OfflineSheet";
+import { localSearch, packs } from "./offline";
 import { forQuery, type Route } from "./route";
 import ActionSheet, { type ActionKind } from "./components/ActionSheets";
 import LoginSheet from "./components/LoginSheet";
@@ -80,6 +82,10 @@ export default function App() {
   const [menu, setMenu] = useState(false);
   const favs = useFavorites(session);
   const [routeOpen, setRouteOpen] = useState(false);
+  const [offlineOpen, setOfflineOpen] = useState(false);
+  const [localMode, setLocalMode] = useState(false);
+  const [hasPacks, setHasPacks] = useState(false);
+  useEffect(() => { packs().then((p) => setHasPacks(Object.keys(p).length > 0), () => {}); }, [offlineOpen]);
   const [route, setRoute] = useState<Route | null>(null);
   const [buffer, setBuffer] = useState(5);
   const [along, setAlong] = useState<SpotListItem[] | null>(null);
@@ -176,10 +182,18 @@ export default function App() {
   }, []);
 
   const fetchSpots = useCallback(() => {
-    if (!bbox || offline || !configured || route) return;
+    if (!bbox || !configured || route) return;
     abort.current?.abort();
     const ac = new AbortController();
     abort.current = ac;
+    // offline: hledat v datech staženého balíčku
+    const fromLocal = () => localSearch(bbox, filters).then((r) => {
+      if (ac.signal.aborted) return;
+      if (r) { setRaw(r); setError(null); setLocalMode(true); }
+      else setError("Jste offline a nemáte stažený offline balíček. Stáhněte si ho příště přes „Offline mapy“.");
+    });
+    if (offline) { setClamped(false); fromLocal(); return; }
+    setLocalMode(false);
     const c = clampBbox(bbox);
     setClamped(c.clamped);
     setLoading(true);
@@ -189,7 +203,10 @@ export default function App() {
         setError(null);
       })
       .catch((e) => {
-        if (e.name !== "AbortError") setError(e.message);
+        if (e.name === "AbortError") return;
+        // výpadek sítě: zkusit offline data
+        if (e instanceof TypeError || /fetch|network/i.test(e.message)) fromLocal();
+        else setError(e.message);
       })
       .finally(() => !ac.signal.aborted && setLoading(false));
   }, [bbox, filters, offline, route]);
@@ -410,7 +427,13 @@ export default function App() {
             {!configured && (
               <div className="banner error">Chybí nastavení Supabase. Doplňte VITE_SUPABASE_URL a VITE_SUPABASE_ANON_KEY (viz README).</div>
             )}
-            {offline && <div className="banner offline">Jste offline. Offline balíčky regionů přijdou ve fázi 2.</div>}
+            {offline && (
+              <div className="banner offline">
+                {hasPacks ? "Jste offline – ukazuji místa a mapu ze staženého balíčku." : "Jste offline. Mapu a místa budete mít i bez signálu, když si předem stáhnete offline mapy."}
+                {" "}<button className="link" onClick={() => setOfflineOpen(true)}>Offline mapy</button>
+              </div>
+            )}
+            {!offline && localMode && <div className="banner offline">Server nedostupný – ukazuji místa ze staženého balíčku.</div>}
             {error && (
               <button className="banner error" onClick={() => setError(null)}>
                 <span>{error}</span> <X size={16} />
@@ -467,6 +490,9 @@ export default function App() {
         {view === "map" && !picking && (
           <div className="fabs">
             <Legend />
+            <button className="fab sm" onClick={() => setOfflineOpen(true)} aria-label="Offline mapy" title="Offline mapy – stáhnout kraje do telefonu">
+              <CloudDownload size={20} />
+            </button>
             <button className="fab sm" onClick={startPropose} aria-label="Přidat nové místo" title="Přidat nové místo">
               <MapPinPlus size={20} />
             </button>
@@ -536,6 +562,8 @@ export default function App() {
       {propose && (
         <ProposeSheet at={propose} onClose={() => setPropose(null)} onSaved={(m) => { setPropose(null); setToast(m); }} />
       )}
+
+      {offlineOpen && <OfflineSheet offline={offline} onClose={() => setOfflineOpen(false)} />}
 
       {tripsOpen && (
         <div className="sheet-backdrop" onClick={() => setTripsOpen(false)}>

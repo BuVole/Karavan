@@ -778,3 +778,15 @@ textarea { resize: vertical; }
   .op-seg button { padding: 8px 11px; min-height: 36px; }
   .route-panel:not(.mini) { max-height: calc(100dvh - 190px); overflow-y: auto; }
 }
+
+/* offline mapy */
+.offline-sheet { max-height: 88vh; overflow-y: auto; }
+.offline-list { list-style: none; margin: 8px 0; padding: 0; }
+.offline-list li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+.ol-name { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ol-name small { display: inline-flex; gap: 4px; align-items: center; }
+.ol-bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-top: 4px; }
+.ol-bar span { display: block; height: 100%; background: #2f8f5b; transition: width .2s; }
+.btn.sm { padding: 6px 12px; font-size: .88rem; }
+.ol-foot p { margin: 4px 0; }
+.banner.offline .link { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; font-weight: 600; }

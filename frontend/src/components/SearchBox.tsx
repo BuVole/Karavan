@@ -1,6 +1,6 @@
 import { Loader2, MapPin, Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { findSpots, geocode, type Place } from "../api";
+import { findPlaces, findSpots, geocode, type Place } from "../api";
 import { KindIcon } from "../icons";
 import { KIND, spotTitle } from "../labels";
 import type { SpotListItem } from "../types";
@@ -19,6 +19,7 @@ export default function SearchBox({
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [spots, setSpots] = useState<SpotListItem[]>([]);
+  const [towns, setTowns] = useState<Place[]>([]);
   const [places, setPlaces] = useState<Place[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -34,6 +35,7 @@ export default function SearchBox({
     const t = q.trim();
     if (t.length < 2) {
       setSpots([]);
+      setTowns([]);
       return;
     }
     const ac = new AbortController();
@@ -41,6 +43,9 @@ export default function SearchBox({
       findSpots(t, ac.signal)
         .then((r) => setSpots(r ?? []))
         .catch(() => {});
+      findPlaces(t, ac.signal)
+        .then((r) => setTowns(r.slice(0, 4)))
+        .catch(() => setTowns([]));
     }, 250);
     return () => {
       ac.abort();
@@ -73,6 +78,7 @@ export default function SearchBox({
   };
 
   const items: ({ t: "spot"; s: SpotListItem } | { t: "place"; p: Place })[] = [
+    ...towns.map((p) => ({ t: "place" as const, p })),
     ...spots.map((s) => ({ t: "spot" as const, s })),
     ...(places ?? []).map((p) => ({ t: "place" as const, p })),
   ];
@@ -133,8 +139,16 @@ export default function SearchBox({
 
       {showPanel && (
         <div className="search-panel glass" role="listbox">
+          {towns.length > 0 && <div className="search-head">Obce</div>}
+          {towns.map((p, i) => (
+            <button key={`t${p.lat},${p.lon}`} role="option" aria-selected={active === i}
+              className={`search-item ${active === i ? "on" : ""}`} onMouseEnter={() => setActive(i)} onClick={() => pick(i)}>
+              <span className="kind-dot place"><MapPin size={13} /></span>
+              <span className="search-text"><b>{p.name}</b><small>{p.detail}</small></span>
+            </button>
+          ))}
           {spots.length > 0 && <div className="search-head">Místa</div>}
-          {spots.map((s, i) => (
+          {spots.map((s, k) => { const i = towns.length + k; return (
             <button key={s.id} role="option" aria-selected={active === i}
               className={`search-item ${active === i ? "on" : ""}`} onMouseEnter={() => setActive(i)} onClick={() => pick(i)}>
               <span className="kind-dot" data-l={s.legality_display}><KindIcon k={s.spot_kind} size={13} /></span>
@@ -143,11 +157,11 @@ export default function SearchBox({
                 <small>{KIND[s.spot_kind]}</small>
               </span>
             </button>
-          ))}
+          ); })}
 
           {places && places.length > 0 && <div className="search-head">Obce a adresy</div>}
           {places?.map((p, j) => {
-            const i = spots.length + j;
+            const i = towns.length + spots.length + j;
             return (
               <button key={`${p.lat},${p.lon},${j}`} role="option" aria-selected={active === i}
                 className={`search-item ${active === i ? "on" : ""}`} onMouseEnter={() => setActive(i)} onClick={() => pick(i)}>
@@ -163,7 +177,7 @@ export default function SearchBox({
           {places === null && (
             <button className="search-geo" onClick={searchPlaces} disabled={busy}>
               {busy ? <Loader2 size={16} className="spin" /> : <MapPin size={16} />}
-              Hledat obec nebo adresu „{q.trim()}“
+              Hledat adresu „{q.trim()}“
               <kbd>Enter</kbd>
             </button>
           )}
