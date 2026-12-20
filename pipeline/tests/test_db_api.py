@@ -809,3 +809,18 @@ def test_find_places(db, anon):
     r = anon.rpc("api_find_places", p_q="Žďár")
     assert {x["name"] for x in r} >= {"Žďár", "Žďár nad Sázavou"} and r[0]["name"] == "Žďár nad Sázavou"
     assert anon.rpc("api_find_places", p_q="z") == []
+
+
+def test_operator_tokens(db, anon):
+    sid = str(_q(db, "select id from spot_effective where status = 'published' order by id desc limit 1 offset 2"))
+    tok = None
+    with db.cursor() as cur:
+        cur.execute("select token from app.ensure_operator_tokens(array[%s]::uuid[])", (sid,))
+        tok = str(cur.fetchone()[0])
+    assert anon.rpc("api_operator_mode", p_spot_id=sid, p_token=tok)["verified"] is True
+    assert anon.rpc("api_operator_mode", p_spot_id=sid, p_token="00000000-0000-0000-0000-000000000000")["verified"] is False
+    c = {"name": "Majitel", "email": "m@kemp.cz", "consent": True}
+    r1 = anon.rpc("api_operator_submit", p_spot_id=sid, p_data={"water": "yes"}, p_contact=c, p_token=tok)
+    r2 = anon.rpc("api_operator_submit", p_spot_id=sid, p_data={"water": "no"}, p_contact=c)
+    assert r1["verified"] is True and r2["verified"] is False
+    assert _q(db, "select verified from app.operator_submissions where id = %s", r2["id"]) is False

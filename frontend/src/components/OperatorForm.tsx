@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, ArrowLeft, Camera, X } from "lucide-react";
-import { attachOperatorPhotos, operatorSubmit, spotDetail, uploadSpotPhoto } from "../api";
+import { attachOperatorPhotos, operatorMode, operatorSubmit, spotDetail, uploadSpotPhoto } from "../api";
 import { KIND, spotTitle } from "../labels";
 import type { SpotDetail } from "../types";
 
@@ -62,7 +62,15 @@ function Seg<T extends string>({ value, onChange, opts }: { value: T; onChange: 
   );
 }
 
+const KEY = (() => {
+  const k = new URLSearchParams(location.search).get("k");
+  return k && /^[0-9a-f-]{36}$/i.test(k) ? k : null;
+})();
+
 export default function OperatorForm({ id }: { id: string }) {
+  // ověřený odkaz (s klíčem z e-mailu) = provozovatel; bez klíče = návrh úpravy od kohokoli
+  const [verified, setVerified] = useState(false);
+  useEffect(() => { if (KEY) operatorMode(id, KEY).then((m) => setVerified(m.verified), () => {}); }, [id]);
   const [spot, setSpot] = useState<SpotDetail | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [data, setData] = useState<Record<string, string>>({});
@@ -92,7 +100,7 @@ export default function OperatorForm({ id }: { id: string }) {
   }
 
   useEffect(() => {
-    document.title = "Doplnit údaje o kempu – Stání";
+    document.title = KEY ? "Doplnit údaje o kempu – Stání" : "Navrhnout úpravu místa – Stání";
     spotDetail(id)
       .then((d) => {
         setSpot(d);
@@ -127,7 +135,7 @@ export default function OperatorForm({ id }: { id: string }) {
     }
     setSending(true);
     try {
-      const r = await operatorSubmit(id, out, contact, hp);
+      const r = await operatorSubmit(id, out, contact, hp, KEY);
       if (pics.length && r.id && r.token) {
         const uploaded: { path: string; category: string }[] = [];
         for (const [i, p] of pics.entries()) {
@@ -153,7 +161,7 @@ export default function OperatorForm({ id }: { id: string }) {
         <div className="op-done">
           <CheckCircle2 size={40} />
           <h1>Děkujeme!</h1>
-          <p>Údaje jsme přijali. Po kontrole je zveřejníme s označením „od provozovatele“. Kdybychom něco potřebovali upřesnit, ozveme se na {contact.email}.</p>
+          <p>{verified ? "Údaje jsme přijali. Po kontrole je zveřejníme s označením „od provozovatele“." : "Návrh jsme přijali. Po kontrole ho zapracujeme."} Kdybychom něco potřebovali upřesnit, ozveme se na {contact.email}.</p>
           <a className="btn primary" href={back}>Otevřít mapu Stání</a>
         </div>
       </main>
@@ -162,7 +170,9 @@ export default function OperatorForm({ id }: { id: string }) {
   return (
     <main className="opform">
       <a className="link op-back" href={back}><ArrowLeft size={16} /> Stání – místa pro karavanisty</a>
-      <h1>Doplnit údaje o kempu</h1>
+      <h1>{verified ? "Doplnit údaje o kempu" : "Navrhnout úpravu místa"}</h1>
+      {verified && <p className="op-verified">✓ Osobní odkaz pro provozovatele</p>}
+      {KEY && !verified && spot && <p className="error small">Tento odkaz pro provozovatele neplatí. Můžete ale navrhnout úpravu jako návštěvník.</p>}
       {!spot && !err && <p className="muted">Načítám…</p>}
       {spot && (
         <p className="op-spot">
@@ -170,7 +180,10 @@ export default function OperatorForm({ id }: { id: string }) {
         </p>
       )}
       <p className="muted">
-        Stání je bezplatná aplikace pro karavanisty. Údaje, které vyplníte, zkontrolujeme a zveřejníme s označením „od provozovatele“.
+        Stání je bezplatná aplikace pro karavanisty.{" "}
+        {verified
+          ? "Údaje, které vyplníte, zkontrolujeme a zveřejníme s označením „od provozovatele“."
+          : "Víte o místě něco, co v appce chybí nebo nesedí? Navrhněte opravu – zkontrolujeme ji a zapracujeme. Provozovatelé dostávají osobní odkaz e-mailem."}{" "}
         Předvyplněné hodnoty pocházejí z veřejných zdrojů – opravte, co nesedí. Co nevíte, nechte na „Nevím“.
       </p>
 
@@ -205,7 +218,7 @@ export default function OperatorForm({ id }: { id: string }) {
           <section>
             <h3><Camera size={18} /> Fotky <span className="muted small">(volitelné, nejvýš {MAX_PHOTOS})</span></h3>
             <p className="muted small">Karavanisté se nejčastěji dívají na sprchy, toalety, výlevku a na to, jak vypadá místo na stání a příjezd.
-              Fotky zveřejníme po kontrole s označením „od provozovatele“. Nahrávejte jen vlastní fotky bez osob.</p>
+              Fotky zveřejníme po kontrole. Nahrávejte jen vlastní fotky bez osob.</p>
             {PHOTO_CATS.map(([k, l]) => (
               <div key={k} className="op-photo-row">
                 <div className="op-row"><span>{l}</span>
@@ -253,7 +266,7 @@ export default function OperatorForm({ id }: { id: string }) {
 
           <section>
             <h3>Kdo údaje posílá</h3>
-            <p className="muted small">Kontakt nezveřejňujeme. Použijeme ho jen k ověření, že údaje posílá provozovatel.</p>
+            <p className="muted small">Kontakt nezveřejňujeme. Použijeme ho jen ke kontrole údajů, případně se zeptáme na upřesnění.</p>
             <label className="op-field"><small>Jméno</small>
               <input required value={contact.name} maxLength={120} onChange={(e) => setContact({ ...contact, name: e.target.value })} /></label>
             <label className="op-field"><small>E-mail</small>

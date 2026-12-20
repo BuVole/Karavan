@@ -794,3 +794,6 @@ textarea { resize: vertical; }
 .summary p { margin: 0 0 6px; line-height: 1.5; font-size: .95rem; }
 .summary-desc { font-style: italic; }
 .legend-ver { margin-top: 6px; }
+.op-verified { display: inline-block; margin: 0 0 6px; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, #2f8f5b 15%, transparent); color: #2f8f5b; font-weight: 600; font-size: .85rem; }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); font-size: .75rem; color: var(--muted); }
+.badge.ok { background: color-mix(in srgb, #2f8f5b 15%, transparent); color: #2f8f5b; font-weight: 600; }

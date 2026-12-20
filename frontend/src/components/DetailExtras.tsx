@@ -126,7 +126,7 @@ export function OwnPhotosSection({ photos }: { photos?: { path: string; category
   if (!photos?.length) return null;
   return (
     <section>
-      <h3><Camera size={18} /> Fotky od provozovatele</h3>
+      <h3><Camera size={18} /> Fotky z místa</h3>
       <div className="photos">
         {photos.filter((p) => urls[p.path]).map((p) => (
           <a key={p.path} href={urls[p.path]} target="_blank" rel="noopener" className="photo">

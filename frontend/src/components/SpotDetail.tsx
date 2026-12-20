@@ -206,7 +206,7 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
         {!filters.vehicle && <p className="muted small">Zadejte rozměry vozidla a porovnáme je s limity.</p>}
         {["campsite", "caravan_site", "aire", "private_host", "parking"].includes(d.spot_kind) && (
           <a className="link small op-link" href={`${location.pathname}?doplnit=${d.id}`} target="_blank" rel="noopener">
-            Jste provozovatel? Doplňte údaje o místě
+            Něco nesedí? Navrhnout úpravu údajů
           </a>
         )}
       </section>

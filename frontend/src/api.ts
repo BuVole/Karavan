@@ -180,8 +180,13 @@ export async function operatorSubmit(
   data: Record<string, string | number>,
   contact: { name: string; email: string; role: string; consent: boolean },
   hp: string,
+  key: string | null = null,
 ) {
-  return rpc<{ ok: boolean; id?: number; token?: string }>("api_operator_submit", { p_spot_id: spotId, p_data: data, p_contact: contact, p_hp: hp || null });
+  return rpc<{ ok: boolean; id?: number; token?: string; verified?: boolean }>("api_operator_submit",
+    { p_spot_id: spotId, p_data: data, p_contact: contact, p_hp: hp || null, p_token: key });
+}
+export function operatorMode(spotId: string, key: string | null) {
+  return rpc<{ verified: boolean }>("api_operator_mode", { p_spot_id: spotId, p_token: key });
 }
 
 // ---------------------------------------------------------------- oblíbená místa, návrh místa, fotky
@@ -216,7 +221,7 @@ export async function signedPhotoUrls(paths: string[]): Promise<Record<string, s
 
 // ---------------------------------------------------------------- administrace (role admin)
 export type AdminOverview = {
-  operator: { id: number; spot_id: string; spot_name: string | null; spot_kind: string; data: Record<string, string | number>;
+  operator: { id: number; verified?: boolean; spot_id: string; spot_name: string | null; spot_kind: string; data: Record<string, string | number>;
     contact_name: string; contact_email: string; contact_role: string | null; created_at: string;
     photos: { path: string; category: string }[] | null }[];
   proposals: { spot_id: string; name: string | null; spot_kind: string; lat: number; lon: number; note: string | null;

@@ -178,6 +178,7 @@ export default function AdminPanel() {
               <article key={o.id} className="admin-item">
                 <header>
                   <b>{o.spot_name ?? "(bez názvu)"}</b> <span className="muted">· {KIND[o.spot_kind]} · {when(o.created_at)}</span>
+                  <span className={`badge ${o.verified ? "ok" : ""}`}>{o.verified ? "✓ ověřený odkaz provozovatele" : "návrh od návštěvníka"}</span>
                   <a className="link small" href={`${home}?doplnit=${o.spot_id}`} target="_blank" rel="noopener">formulář <ExternalLink size={12} /></a>
                 </header>
                 <p className="small">Od: <b>{o.contact_name}</b>{o.contact_role ? ` (${o.contact_role})` : ""} · <a href={`mailto:${o.contact_email}`}>{o.contact_email}</a></p>
