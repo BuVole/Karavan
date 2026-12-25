@@ -1,6 +1,8 @@
+import { shareLink } from "../api";
+import { spotPath } from "../slug";
 import { spotSummary } from "../summary";
 import { localDetail } from "../offline";
-import { ArrowLeft, Heart, CalendarCheck, ChevronRight, Sparkles, Caravan, ExternalLink, Flag, LifeBuoy, Navigation, Star, TriangleAlert, Users } from "lucide-react";
+import { ArrowLeft, Heart, Share2, CalendarCheck, ChevronRight, Sparkles, Caravan, ExternalLink, Flag, LifeBuoy, Navigation, Star, TriangleAlert, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SvcIcon } from "../icons";
 import { InfoSection, NearbySection, OwnPhotosSection, PhotosSection } from "./DetailExtras";
@@ -37,6 +39,7 @@ interface Props {
 }
 
 export default function SpotDetail({ id, filters, offline, reloadKey, onClose, onPick, onAction, isFav, onFav, inTrip = null, onTrip }: Props) {
+  const [copied, setCopied] = useState(false);
   const [d, setD] = useState<Detail | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [alts, setAlts] = useState<{ origin: SpotListItem | null; items: Alternative[]; message: string | null } | null>(null);
@@ -87,6 +90,14 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
             aria-label={isFav ? "Odebrat z oblíbených" : "Přidat do oblíbených"} title={isFav ? "Odebrat z oblíbených" : "Přidat do oblíbených"}>
             <Heart size={22} fill={isFav ? "currentColor" : "none"} />
           </button>
+          <button className="heart share" aria-label="Sdílet místo" title="Sdílet odkaz na místo"
+            onClick={async () => {
+              const r = await shareLink(spotTitle(d), new URL(spotPath(d), location.origin + location.pathname).href);
+              if (r === "copied") { setCopied(true); setTimeout(() => setCopied(false), 2500); }
+            }}>
+            <Share2 size={20} />
+          </button>
+          {copied && <span className="copied" role="status">Odkaz zkopírován</span>}
         </div>
         {inTrip !== null && (
           <button className={`btn trip-btn ${inTrip ? "on" : ""}`} onClick={onTrip}>

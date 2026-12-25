@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowDownUp, LocateFixed, Navigation, Route as RouteIcon, Save, X } from "lucide-react";
+import { ArrowDownUp, LocateFixed, Navigation, Route as RouteIcon, Save, Share2, X } from "lucide-react";
 import { findPlaces, geocode, type Place, type TripEnd } from "../api";
 import { spotTitle } from "../labels";
 import { computeRoute, type LonLat, type Route } from "../route";
@@ -76,6 +76,7 @@ interface Props {
   onOpenStop: (s: SpotListItem) => void;
   tripName: string | null;
   onSave: (name: string) => Promise<void>;
+  onShare?: () => Promise<void>;
   onBuffer: (km: number) => void;
   onClose: () => void;
   onEditVehicle: () => void;
@@ -85,7 +86,7 @@ const dur = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : 
 const cs = (n?: number) => (n == null ? "?" : String(n).replace(".", ","));
 
 export default function RoutePanel({ vehicle, me, route, buffer, count, onRoute, onBuffer, onClose, onEditVehicle,
-  ends, stops, onRemoveStop, onOpenStop, tripName, onSave }: Props) {
+  ends, stops, onRemoveStop, onOpenStop, tripName, onSave, onShare }: Props) {
   const toPt = (e: TripEnd | null): Pt => (e && e.lon != null ? { label: e.label, at: [e.lon, e.lat] } : null);
   const [from, setFrom] = useState<Pt>(toPt(ends.from) ?? (me ? { label: "Moje poloha", at: [me.lon, me.lat] } : null));
   const [to, setTo] = useState<Pt>(toPt(ends.to));
@@ -184,6 +185,9 @@ export default function RoutePanel({ vehicle, me, route, buffer, count, onRoute,
                 href={`https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${from.at[1]},${from.at[0]}&destination=${to.at[1]},${to.at[0]}${stops.length ? `&waypoints=${stops.slice(0, 9).map((s) => `${s.lat},${s.lon}`).join("|")}` : ""}`}>
                 <Navigation size={15} /> Navigovat přes zastávky
               </a>
+            )}
+            {onShare && name === null && (
+              <button className="btn" onClick={() => onShare().catch(() => {})}><Share2 size={15} /> Sdílet</button>
             )}
             {name === null ? (
               <button className="btn primary" onClick={() => setName(tripName ?? (from && to ? `${from.label} → ${to.label}` : "Moje trasa"))}>

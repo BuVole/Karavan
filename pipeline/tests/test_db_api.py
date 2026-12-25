@@ -843,3 +843,17 @@ def test_auto_merge(db, anon):
     st = dict((str(i), r) for i, r in db.execute("select id, redirect_to from spots where id in (%s, %s, %s, %s)", (a, b, c, d)).fetchall())
     assert str(st[b]) == a            # bezejmenné stání uvnitř kempu -> kemp
     assert st[a] is None and st[c] is None and st[d] is None   # Testov vs U Lesa jsou daleko od sebe / jiné názvy
+
+
+def test_trip_share(user, anon):
+    line = [[14.43, 50.07], [16.6, 49.19]]
+    r = user.rpc("api_save_trip", p_id=None, p_name="Sdílená", p_from=Jsonb({"label": "A", "lon": 14.43, "lat": 50.07}),
+                 p_to=Jsonb({"label": "B", "lon": 16.6, "lat": 49.19}), p_line=line, p_km=200, p_minutes=120,
+                 p_by_vehicle=False, p_buffer_km=5, p_stops=[])
+    tok = user.rpc("api_share_trip", p_id=str(r["id"]))["token"]
+    t = anon.rpc("api_shared_trip", p_token=tok)
+    assert t["name"] == "Sdílená" and len(t["coords"]) == 2
+    user.rpc("api_share_trip", p_id=str(r["id"]), p_on=False)
+    with pytest.raises(Exception):
+        anon.rpc("api_shared_trip", p_token=tok)
+    user.rpc("api_delete_trip", p_id=str(r["id"]))

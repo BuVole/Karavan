@@ -9,6 +9,9 @@ on:
     branches: [main]
     paths: ["frontend/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
+  # denně po přepočtu offline balíčku (5:25 UTC) obnovit stránky míst pro vyhledávače
+  schedule:
+    - cron: "41 6 * * *"
 
 permissions:
   contents: read
@@ -64,6 +67,7 @@ jobs:
           VITE_PMTILES_URL: https://buvole.github.io/Karavan/tiles/cz.pmtiles
         run: |
           npm ci && npm run build && cp dist/index.html dist/404.html
+          npm run seo
           mkdir -p dist/tiles && cp ../tiles/cz.pmtiles dist/tiles/
       - uses: actions/upload-pages-artifact@v3
         with: { path: frontend/dist }

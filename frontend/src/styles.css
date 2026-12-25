@@ -797,3 +797,5 @@ textarea { resize: vertical; }
 .op-verified { display: inline-block; margin: 0 0 6px; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, #2f8f5b 15%, transparent); color: #2f8f5b; font-weight: 600; font-size: .85rem; }
 .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); font-size: .75rem; color: var(--muted); }
 .badge.ok { background: color-mix(in srgb, #2f8f5b 15%, transparent); color: #2f8f5b; font-weight: 600; }
+.heart.share:hover { color: var(--brand, #2f6b4f); }
+.copied { position: absolute; right: 16px; margin-top: 46px; background: var(--ink); color: var(--surface); font-size: .8rem; padding: 4px 10px; border-radius: 8px; }

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "seo": "node --experimental-strip-types scripts/seo.ts",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -3,7 +3,7 @@ import { useFavorites } from "./favorites";
 import ProposeSheet from "./components/ProposeSheet";
 import { spotTitle } from "./labels";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { configured, deleteTrip, myProfile, myTrips, saveTrip, searchSpots, signOut, spotsAlong, tripGet, type TripEnd } from "./api";
+import { configured, deleteTrip, myProfile, myTrips, saveTrip, searchSpots, shareLink, shareTrip, sharedTrip, signOut, spotDetail, spotsAlong, tripGet, type TripEnd } from "./api";
 import RoutePanel from "./components/RoutePanel";
 import OfflineSheet from "./components/OfflineSheet";
 import { localSearch, packs } from "./offline";
@@ -86,6 +86,34 @@ export default function App() {
   const [localMode, setLocalMode] = useState(false);
   const [hasPacks, setHasPacks] = useState(false);
   useEffect(() => { packs().then((p) => setHasPacks(Object.keys(p).length > 0), () => {}); }, [offlineOpen]);
+
+  // odkazy zvenku: ?misto=<id> otevře místo, ?trasa=<klíč> sdílenou trasu
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    const misto = q.get("misto"), trasa = q.get("trasa");
+    if (!misto && !trasa) return;
+    history.replaceState(null, "", location.pathname);
+    if (misto) {
+      spotDetail(misto).then((d) => {
+        setSelected(d.id);
+        setDetailId(d.id);
+        setFlyTo({ lon: d.lon, lat: d.lat, zoom: 13, key: Date.now() });
+      }, () => setError("Odkazované místo se nepodařilo najít."));
+    }
+    if (trasa) {
+      sharedTrip(trasa).then((t) => {
+        setRoute({ coords: t.coords, km: Number(t.route_km), minutes: t.minutes, byVehicle: t.by_vehicle, warnings: [] });
+        setBuffer(Number(t.buffer_km));
+        setEnds({ from: t.from, to: t.to });
+        setStopCache((c) => Object.fromEntries([...Object.entries(c), ...t.stops.map((s) => [s.id, s])]));
+        setStopIds(t.stops.map((s) => s.id));
+        setTripId(null);
+        setTripName(`${t.name} (sdílená)`);
+        setRouteOpen(true);
+      }, (e) => setError(e.message));
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [route, setRoute] = useState<Route | null>(null);
   const [buffer, setBuffer] = useState(5);
   const [along, setAlong] = useState<SpotListItem[] | null>(null);
@@ -407,6 +435,11 @@ export default function App() {
               onRemoveStop={(id) => setStopIds((x) => x.filter((y) => y !== id))}
               onOpenStop={(s) => { setSelected(s.id); setDetailId(s.id); setFlyTo({ lon: s.lon, lat: s.lat, zoom: 12, key: Date.now() }); }}
               tripName={tripName}
+              onShare={tripId ? async () => {
+                const r = await shareTrip(tripId);
+                const res = await shareLink(tripName ?? "Trasa", `${location.origin}${location.pathname}?trasa=${r.token}`);
+                if (res === "copied") setToast("Odkaz na trasu je zkopírovaný. Kdo ho má, uvidí trasu a zastávky.");
+              } : undefined}
               onSave={async (name) => {
                 if (!session) {
                   setLogin({ reason: "Trasy se ukládají k vašemu účtu. Stačí e-mail." });

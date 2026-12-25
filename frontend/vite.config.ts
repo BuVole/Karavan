@@ -31,7 +31,8 @@ export default defineConfig({
         // Shell aplikace offline (3.4). Regionální balíčky (dlaždice + místa) řeší src/offline.ts.
         globPatterns: ["**/*.{js,css,html,svg,woff2}"],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-        navigateFallbackDenylist: [/^\/v1\//],
+        // statické stránky míst (SEO) nesmí service worker nahradit appkou
+        navigateFallbackDenylist: [/^\/v1\//, /\/misto\//, /\/mista\//, /sitemap\.xml$/, /robots\.txt$/],
         // písma a ikony mapového podkladu pro offline (dlaždice si ukládá appka sama do IndexedDB)
         runtimeCaching: [
           {

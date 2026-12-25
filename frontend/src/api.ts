@@ -316,3 +316,19 @@ export async function findPlaces(q: string, signal?: AbortSignal): Promise<Place
     "api_find_places", { p_q: q, p_limit: 6 }, signal);
   return r.map((x) => ({ name: x.name, detail: [PLACE_KIND[x.place] ?? x.place, x.county].filter(Boolean).join(" · "), lat: x.lat, lon: x.lon }));
 }
+export function shareTrip(id: string, on = true) {
+  return rpc<{ ok: boolean; token: string | null }>("api_share_trip", { p_id: id, p_on: on });
+}
+export function sharedTrip(token: string) {
+  return rpc<{ name: string; route_km: number; minutes: number; by_vehicle: boolean; buffer_km: number;
+    from: TripEnd; to: TripEnd; coords: [number, number][]; stops: SpotListItem[] }>("api_shared_trip", { p_token: token });
+}
+/** Sdílení: systémový dialog (mobil), jinak zkopírovat do schránky. Vrací, co se stalo. */
+export async function shareLink(title: string, url: string): Promise<"shared" | "copied" | "failed"> {
+  try {
+    if (navigator.share) { await navigator.share({ title, url }); return "shared"; }
+  } catch (e) {
+    if ((e as Error).name === "AbortError") return "failed";
+  }
+  try { await navigator.clipboard.writeText(url); return "copied"; } catch { return "failed"; }
+}
