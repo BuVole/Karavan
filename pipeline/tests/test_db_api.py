@@ -824,3 +824,22 @@ def test_operator_tokens(db, anon):
     r2 = anon.rpc("api_operator_submit", p_spot_id=sid, p_data={"water": "no"}, p_contact=c)
     assert r1["verified"] is True and r2["verified"] is False
     assert _q(db, "select verified from app.operator_submissions where id = %s", r2["id"]) is False
+
+
+def test_auto_merge(db, anon):
+    with db.cursor() as cur:
+        cur.execute("""insert into spots (status, spot_kind, geom, primary_source_kind, published_at)
+          values ('published', 'campsite', extensions.st_setsrid(extensions.st_makepoint(15.111, 49.222), 4326)::extensions.geography, 'osm', now()),
+                 ('published', 'caravan_site', extensions.st_setsrid(extensions.st_makepoint(15.1112, 49.2221), 4326)::extensions.geography, 'osm', now()),
+                 ('published', 'campsite', extensions.st_setsrid(extensions.st_makepoint(15.5, 49.5), 4326)::extensions.geography, 'osm', now()),
+                 ('published', 'campsite', extensions.st_setsrid(extensions.st_makepoint(15.5012, 49.5005), 4326)::extensions.geography, 'osm', now())
+          returning id""")
+        a, b, c, d = [str(x[0]) for x in cur.fetchall()]
+        cur.execute("insert into app.spot_overlay (spot_id, name) values (%s, 'Autokemp Testov'), (%s, 'ATC Testov - recepce'), (%s, 'Kemp U Lesa')", (a, d, c))
+        cur.execute("update spots set is_demo = false where id in (%s, %s, %s, %s)", (a, b, c, d))
+    dry = _q(db, "select app.auto_merge_duplicates(true)")
+    assert dry["merged"] >= 1
+    _q(db, "select app.auto_merge_duplicates(false)")
+    st = dict((str(i), r) for i, r in db.execute("select id, redirect_to from spots where id in (%s, %s, %s, %s)", (a, b, c, d)).fetchall())
+    assert str(st[b]) == a            # bezejmenné stání uvnitř kempu -> kemp
+    assert st[a] is None and st[c] is None and st[d] is None   # Testov vs U Lesa jsou daleko od sebe / jiné názvy
