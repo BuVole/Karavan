@@ -2,7 +2,7 @@ import { shareLink } from "../api";
 import { spotPath } from "../slug";
 import { spotSummary } from "../summary";
 import { localDetail } from "../offline";
-import { ArrowLeft, Heart, Share2, CalendarCheck, ChevronRight, Sparkles, Caravan, ExternalLink, Flag, LifeBuoy, Navigation, Star, TriangleAlert, Users } from "lucide-react";
+import { ArrowLeft, Heart, Share2, CalendarCheck, ChevronRight, Sparkles, Camera, Caravan, ExternalLink, Flag, LifeBuoy, Navigation, Star, TriangleAlert, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SvcIcon } from "../icons";
 import { InfoSection, NearbySection, OwnPhotosSection, PhotosSection } from "./DetailExtras";
@@ -291,6 +291,7 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
             ["occupancy", Users, "Obsazenost"],
             ["visit", CalendarCheck, "Byl/a jsem tu"],
             ["review", Star, "Recenze"],
+            ["photo", Camera, "Fotka"],
             ["report", Flag, "Problém"],
           ] as const).map(([k, I, t]) => (
             <button key={k} className="contrib-btn" disabled={offline}

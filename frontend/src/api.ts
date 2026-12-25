@@ -210,6 +210,11 @@ export async function uploadSpotPhoto(spotId: string, blob: Blob): Promise<strin
   if (error) throw new Error("Fotku se nepodařilo nahrát: " + error.message);
   return path;
 }
+export function addPhoto(spotId: string, path: string, category: string, caption: string) {
+  return rpc<{ ok: boolean; id: number }>("api_add_photo", { p_spot_id: spotId, p_path: path, p_category: category, p_caption: caption || null });
+}
+export type AdminPhoto = { id: number; path: string; category: string; caption: string | null; spot_id: string; spot_name: string | null; author: string; created_at: string };
+export const adminPhotos = () => rpc<AdminPhoto[]>("api_admin_photos", {});
 export function attachOperatorPhotos(id: number, token: string, photos: { path: string; category: string }[]) {
   return rpc<{ ok: boolean; photos: number }>("api_operator_photos", { p_submission_id: id, p_token: token, p_photos: photos });
 }
@@ -236,7 +241,7 @@ export function myProfile() {
 export function adminOverview() {
   return rpc<AdminOverview>("api_admin_overview", {});
 }
-export function adminDecide(kind: "operator" | "proposal" | "report", id: string, approve: boolean, note?: string) {
+export function adminDecide(kind: "operator" | "proposal" | "report" | "photo", id: string, approve: boolean, note?: string) {
   return rpc<{ ok: boolean }>("api_admin_decide", { p_kind: kind, p_id: id, p_approve: approve, p_note: note ?? null });
 }
 export function adminSetOpenAiKey(key: string) {

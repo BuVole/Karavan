@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Check, ExternalLink, Play, Save, Search, X } from "lucide-react";
 import {
   adminAiLegality, adminAiLegalityDecide, adminAiRunNow, adminAiRuns, adminFindSpots, adminSpotGet, adminSpotSave,
-  adminStats, adminUserSet, adminUsers,
+  adminStats, adminUserSet, adminUsers, adminPhotos, adminDecide, signedPhotoUrls,
 } from "../api";
 import { KIND, LEGALITY } from "../labels";
 
@@ -19,7 +19,7 @@ export function StatsTab({ onGo }: { onGo: (tab: string) => void }) {
   if (err) return <p className="error">{err}</p>;
   if (!s) return <p className="muted">Načítám…</p>;
   const p = s.pending ?? {};
-  const todo = (p.operator ?? 0) + (p.proposals ?? 0) + (p.reports ?? 0) + (p.ai_legality ?? 0);
+  const todo = (p.operator ?? 0) + (p.proposals ?? 0) + (p.reports ?? 0) + (p.ai_legality ?? 0) + (p.photos ?? 0);
   return (
     <>
       <section>
@@ -29,6 +29,7 @@ export function StatsTab({ onGo }: { onGo: (tab: string) => void }) {
             {p.operator > 0 && <li><button className="link" onClick={() => onGo("queue")}>Údaje od kempů: <b>{p.operator}</b></button></li>}
             {p.proposals > 0 && <li><button className="link" onClick={() => onGo("queue")}>Nová místa od lidí: <b>{p.proposals}</b></button></li>}
             {p.reports > 0 && <li><button className="link" onClick={() => onGo("queue")}>Nahlášené problémy: <b>{p.reports}</b></button></li>}
+            {p.photos > 0 && <li><button className="link" onClick={() => onGo("queue")}>Fotky od lidí: <b>{p.photos}</b></button></li>}
             {p.ai_legality > 0 && <li><button className="link" onClick={() => onGo("queue")}>Návrhy legality od AI: <b>{p.ai_legality}</b></button></li>}
           </ul>
         )}
@@ -49,7 +50,68 @@ export function StatsTab({ onGo }: { onGo: (tab: string) => void }) {
         </div>
         <p className="muted small">Podle druhu: {Object.entries(s.spots_by_kind ?? {}).map(([k, v]) => `${KIND[k] ?? k} ${v}`).join(" · ")}</p>
       </section>
+      <ImportsSection imports={s.imports ?? []} />
     </>
+  );
+}
+
+const JOB: Record<string, [string, number]> = {
+  "osm-import-cz": ["Místa z OpenStreetMap", 6], "osm-pois-cz": ["Služby v okolí (OSM)", 6],
+  "osm-restrictions-cz": ["Omezení na silnicích", 6], "osm-places-cz": ["Obce pro hledání", 27], "csu-huz-import": ["Kempy z ČSÚ", 27],
+};
+function ImportsSection({ imports }: { imports: { job: string; last_ok: string | null; last_try: string | null; error: string | null }[] }) {
+  const ageDays = (s: string | null) => (s ? (Date.now() - new Date(s).getTime()) / 864e5 : Infinity);
+  return (
+    <section>
+      <h3>Importy dat</h3>
+      <ul className="admin-imports">
+        {imports.map((i) => {
+          const [name, every] = JOB[i.job] ?? [i.job, 7];
+          const late = ageDays(i.last_ok) > every + 3;
+          const bad = late || !!i.error;
+          return (
+            <li key={i.job} className={bad ? "bad" : "ok"}>
+              <b>{bad ? "⚠️" : "✓"} {name}</b>
+              <small>naposledy v pořádku {when(i.last_ok)} · pokus {when(i.last_try)}{late ? " · zpožděné" : ""}</small>
+              {i.error && <small className="error">{i.error.slice(0, 200)}</small>}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="muted small">Neúspěšný import se sám zkouší znovu každý den.</p>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------ fotky od uživatelů
+const PHOTO_CAT: Record<string, string> = {
+  showers: "Sprchy", toilets: "WC", dump_station: "Výlevka", pitch: "Stání", access: "Příjezd", reception: "Areál", other: "Jiné",
+};
+export function UserPhotosList({ act, busy, reloadKey }: { act: Act; busy: string | null; reloadKey: number }) {
+  const [items, setItems] = useState<Awaited<ReturnType<typeof adminPhotos>> | null>(null);
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  useEffect(() => {
+    adminPhotos().then((x) => {
+      setItems(x);
+      if (x.length) signedPhotoUrls(x.map((p) => p.path)).then(setUrls, () => setUrls({}));
+    }, () => setItems([]));
+  }, [reloadKey]);
+  return (
+    <section>
+      <h3>Fotky od lidí <span className="count">{items?.length ?? 0}</span></h3>
+      {!items?.length && <p className="muted">Nic nečeká.</p>}
+      {items?.map((x) => (
+        <article key={x.id} className="admin-item">
+          <header><b>{x.spot_name ?? "(místo)"}</b> <span className="muted">· {PHOTO_CAT[x.category] ?? x.category} · {x.author} · {when(x.created_at)}</span></header>
+          {urls[x.path] && <a className="op-thumb big" href={urls[x.path]} target="_blank" rel="noopener"><img src={urls[x.path]} alt="" /></a>}
+          {x.caption && <p className="small">„{x.caption}“</p>}
+          <div className="actions">
+            <button className="ghost" disabled={busy === `p${x.id}`} onClick={() => act(`p${x.id}`, () => adminDecide("photo", String(x.id), false), "Fotka zamítnuta.")}><X size={16} /> Zamítnout</button>
+            <button className="primary" disabled={busy === `p${x.id}`} onClick={() => act(`p${x.id}`, () => adminDecide("photo", String(x.id), true), "Fotka zveřejněna.")}><Check size={16} /> Zveřejnit</button>
+          </div>
+        </article>
+      ))}
+    </section>
   );
 }
 function Kpi({ n, l }: { n: number; l: string }) {

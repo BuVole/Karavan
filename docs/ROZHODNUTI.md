@@ -171,3 +171,8 @@ První běh: 967 parkovišť archivováno, 19 duplicit sloučeno, zůstává 1 3
 44. **Importy se opakují:** úlohy běží denně přes `app.run_import(job, interval, sql)`, ale importují jen když poslední úspěch je starší než interval (OSM 6 dní, obce a ČSÚ 27 dní); stav v `app.import_state`. Výpadek Overpass tak znamená zpoždění o den, ne o týden.
 45. **Automatické slučování duplicit** (`app.auto_merge_duplicates`, denně 4:50): stejný název po očištění do 250 m, bezejmenné místo do 60 m od pojmenovaného, dvě bezejmenná do 25 m. Vítěz: pojmenovaný > bez „recepce“ > kemp > delší název > víc zdrojů > starší. Při prvním běhu sloučeno 36 dvojic. `merge_spots` přenáší i fotky, formuláře, klíče provozovatelů a zastávky tras; staré odkazy přesměrují.
 46. **Sdílení a stránky pro vyhledávače.** Každé místo má statickou stránku `misto/<název>-<8 znaků id>/` (generuje `frontend/scripts/seo.ts` po buildu z `api_offline_pack`, denně v 6:41 UTC): titulek, popis, JSON-LD Campground, OG náhled pro sdílení, odkaz do mapy `?misto=<id>`. Plus `mista/` (přehled), `sitemap.xml`. Tlačítko Sdílet v detailu posílá tuto stránku (pěkný náhled ve WhatsAppu/Messengeru). Uloženou trasu lze sdílet odkazem `?trasa=<klíč>` (`app.trips.share_token`, lze zrušit). `robots.txt` začne platit až na vlastní doméně (na github.io musí být v kořeni domény).
+
+## 47. Fotky od karavanistů a hlídání importů (25. 12. 2026)
+- Přihlášený uživatel může v detailu místa přidat až 6 fotek (zmenšené v prohlížeči na 1600 px), s kategorií a popiskem. Limit 30 fotek za den na uživatele.
+- Fotky jdou do `inbox/` a zveřejní se až po schválení v administraci (Ke schválení → Fotky od lidí).
+- Přehled v administraci ukazuje stav importů (poslední úspěch, chyba, zpoždění).

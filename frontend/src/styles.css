@@ -412,7 +412,7 @@ button.ghost { background: var(--surface-2); color: var(--ink); border-color: va
 .stars-ro { color: var(--accent); letter-spacing: 1px; }
 .stars-ro span { color: var(--line); }
 
-.contrib { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.contrib { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .contrib-btn {
   display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px; border-radius: 14px;
   border: 1px solid var(--line); background: var(--surface-2); font-size: 0.74rem; line-height: 1.15; font-weight: 600; color: var(--ink-2);
@@ -799,3 +799,8 @@ textarea { resize: vertical; }
 .badge.ok { background: color-mix(in srgb, #2f8f5b 15%, transparent); color: #2f8f5b; font-weight: 600; }
 .heart.share:hover { color: var(--brand, #2f6b4f); }
 .copied { position: absolute; right: 16px; margin-top: 46px; background: var(--ink); color: var(--surface); font-size: .8rem; padding: 4px 10px; border-radius: 8px; }
+
+.admin-imports { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.admin-imports li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
+.admin-imports li.bad { background: #fdecea; }
+.op-thumb.big img { width: 100%; max-width: 360px; height: auto; max-height: 260px; object-fit: cover; border-radius: 10px; }

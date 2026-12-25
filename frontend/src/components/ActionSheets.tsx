@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { addVerification, reportOccupancy, reportProblem, upsertReview } from "../api";
+import { uploadSpotPhoto, addPhoto } from "../api";
+import { shrinkPhoto } from "../photo";
 
-export type ActionKind = "occupancy" | "visit" | "review" | "report";
+export type ActionKind = "occupancy" | "visit" | "review" | "report" | "photo";
 
 interface Props {
   kind: ActionKind;
@@ -55,13 +57,16 @@ export default function ActionSheet({ kind, spotId, spotName, loggedIn, onClose,
     }
   };
 
-  const title = { occupancy: "Jak je tu obsazeno?", visit: "Byl/a jsem tu", review: "Recenze", report: "Nahlásit problém" }[kind];
+  const title = { occupancy: "Jak je tu obsazeno?", visit: "Byl/a jsem tu", review: "Recenze", report: "Nahlásit problém", photo: "Přidat fotky" }[kind];
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <h2>{title}</h2>
         <p className="muted">{spotName}</p>
+
+        {kind === "photo" && <PhotoForm spotId={spotId} busy={busy} run={run} />}
+        {kind === "photo" && err && <p className="error">{err}</p>}
 
         {kind === "occupancy" && (
           <div className="big-choices">
@@ -171,5 +176,49 @@ export default function ActionSheet({ kind, spotId, spotName, loggedIn, onClose,
         {kind === "occupancy" && err && <p className="error">{err}</p>}
       </div>
     </div>
+  );
+}
+
+const PHOTO_KINDS: [string, string][] = [
+  ["pitch", "Stání"], ["access", "Příjezd"], ["showers", "Sprchy"], ["toilets", "WC"],
+  ["dump_station", "Výlevka"], ["reception", "Areál"], ["other", "Jiné"],
+];
+
+function PhotoForm({ spotId, busy, run }: { spotId: string; busy: boolean; run: (fn: () => Promise<string>) => void }) {
+  const [files, setFiles] = useState<File[]>([]);
+  const [cat, setCat] = useState("pitch");
+  const [caption, setCaption] = useState("");
+  const [done, setDone] = useState(0);
+  const send = () => run(async () => {
+    for (const f of files) {
+      const path = await uploadSpotPhoto(spotId, await shrinkPhoto(f));
+      await addPhoto(spotId, path, cat, caption);
+      setDone((n) => n + 1);
+    }
+    return files.length === 1 ? "Díky! Fotka se zobrazí po schválení." : `Díky! ${files.length} fotek se zobrazí po schválení.`;
+  });
+  return (
+    <>
+      <label className="field">
+        <span>Co je na fotce</span>
+        <select value={cat} onChange={(e) => setCat(e.target.value)}>
+          {PHOTO_KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+      </label>
+      <label className="field">
+        <span>Fotky (max. 6)</span>
+        <input type="file" accept="image/*" multiple onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, 6))} />
+      </label>
+      <label className="field">
+        <span>Popisek (nepovinné)</span>
+        <input value={caption} maxLength={200} onChange={(e) => setCaption(e.target.value)} placeholder="např. vjezd je úzký, pozor na větve" />
+      </label>
+      <p className="muted small">Fotky před zveřejněním zkontrolujeme. Nefoťte lidi ani SPZ.</p>
+      <div className="actions">
+        <button type="button" className="primary" disabled={busy || !files.length} onClick={send}>
+          {busy ? `Nahrávám ${done}/${files.length}…` : "Odeslat fotky"}
+        </button>
+      </div>
+    </>
   );
 }

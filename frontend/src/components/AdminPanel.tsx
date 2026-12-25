@@ -6,7 +6,7 @@ import {
 import { useSession } from "../session";
 import { KIND } from "../labels";
 import LoginSheet from "./LoginSheet";
-import { AiLegalityList, AiRunsPanel, SpotsTab, StatsTab, UsersTab } from "./AdminTabs";
+import { AiLegalityList, AiRunsPanel, SpotsTab, StatsTab, UsersTab, UserPhotosList } from "./AdminTabs";
 
 const TABS: [string, string][] = [["stats", "Přehled"], ["queue", "Ke schválení"], ["spots", "Místa"], ["ai", "ChatGPT"], ["users", "Uživatelé"]];
 
@@ -237,6 +237,7 @@ export default function AdminPanel() {
               </article>
             ))}
           </section>
+          <UserPhotosList act={act} busy={busy} reloadKey={reloadKey} />
           <AiLegalityList act={act} busy={busy} reloadKey={reloadKey} />
         </>
       )}

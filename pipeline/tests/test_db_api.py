@@ -857,3 +857,24 @@ def test_trip_share(user, anon):
     with pytest.raises(Exception):
         anon.rpc("api_shared_trip", p_token=tok)
     user.rpc("api_delete_trip", p_id=str(r["id"]))
+
+
+def test_user_photos(db, user, anon):
+    sid = spot_id(anon, "DEMO Kemp 1")
+    path = f"inbox/{sid}/33333333-3333-3333-3333-333333333333.jpg"
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        anon.rpc("api_add_photo", p_spot_id=sid, p_path=path, p_category="pitch")
+    with pytest.raises(psycopg.errors.InvalidParameterValue):
+        user.rpc("api_add_photo", p_spot_id=sid, p_path="inbox/jinde/x.jpg", p_category="pitch")
+    pid = user.rpc("api_add_photo", p_spot_id=sid, p_path=path, p_category="pitch", p_caption="Rovné stání")["id"]
+    assert "photos" not in (anon.rpc("api_spot_detail", p_id=sid)["info"] or {})
+    with db.cursor() as cur:
+        cur.execute("update profiles set role = 'admin' where id = %s", (USER,))
+    try:
+        assert any(p["id"] == pid for p in user.rpc("api_admin_photos"))
+        assert user.rpc("api_admin_stats")["pending"]["photos"] >= 1
+        user.rpc("api_admin_decide", p_kind="photo", p_id=str(pid), p_approve=True)
+        assert any(p["path"] == path for p in anon.rpc("api_spot_detail", p_id=sid)["info"]["photos"])
+    finally:
+        with db.cursor() as cur:
+            cur.execute("update profiles set role = 'user' where id = %s", (USER,))
