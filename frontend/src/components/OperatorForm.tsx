@@ -70,7 +70,9 @@ const KEY = (() => {
 export default function OperatorForm({ id }: { id: string }) {
   // ověřený odkaz (s klíčem z e-mailu) = provozovatel; bez klíče = návrh úpravy od kohokoli
   const [verified, setVerified] = useState(false);
-  useEffect(() => { if (KEY) operatorMode(id, KEY).then((m) => setVerified(m.verified), () => {}); }, [id]);
+  // po sloučení duplicit může odkaz mířit na staré id – vše dál podle id načteného místa
+  const [sid, setSid] = useState(id);
+  useEffect(() => { if (KEY) operatorMode(sid, KEY).then((m) => setVerified(m.verified), () => {}); }, [sid]);
   const [spot, setSpot] = useState<SpotDetail | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [data, setData] = useState<Record<string, string>>({});
@@ -104,6 +106,7 @@ export default function OperatorForm({ id }: { id: string }) {
     spotDetail(id)
       .then((d) => {
         setSpot(d);
+        if (d.id && d.id !== id) setSid(d.id);
         const any = d as unknown as Record<string, unknown>;
         const init: Record<string, string> = {};
         for (const k of ["allows_motorhome", "allows_caravan", "fee", ...SVCS.map(([k]) => k)]) init[k] = String(any[k] ?? "unknown");
@@ -135,12 +138,12 @@ export default function OperatorForm({ id }: { id: string }) {
     }
     setSending(true);
     try {
-      const r = await operatorSubmit(id, out, contact, hp, KEY);
+      const r = await operatorSubmit(sid, out, contact, hp, KEY);
       if (pics.length && r.id && r.token) {
         const uploaded: { path: string; category: string }[] = [];
         for (const [i, p] of pics.entries()) {
           setStatus(`Nahrávám fotky ${i + 1}/${pics.length}…`);
-          uploaded.push({ path: await uploadSpotPhoto(id, p.blob), category: p.category });
+          uploaded.push({ path: await uploadSpotPhoto(sid, p.blob), category: p.category });
         }
         await attachOperatorPhotos(r.id, r.token, uploaded);
       }
