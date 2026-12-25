@@ -82,7 +82,9 @@ begin
     select *,
       -- vítěz
       case when (nn is not null) <> (b_nn is not null) then (case when nn is not null then id else b_id end)
+           when (name ~* 'recep') <> (b_name ~* 'recep') then (case when b_name ~* 'recep' then id else b_id end)
            when (spot_kind = 'campsite') <> (b_kind = 'campsite') then (case when spot_kind = 'campsite' then id else b_id end)
+           when length(coalesce(name, '')) <> length(coalesce(b_name, '')) then (case when length(name) > length(b_name) then id else b_id end)
            when srcs <> b_srcs then (case when srcs > b_srcs then id else b_id end)
            else (case when created_at <= b_created then id else b_id end) end as winner
     from pr
