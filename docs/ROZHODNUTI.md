@@ -217,3 +217,9 @@ První běh: 967 parkovišť archivováno, 19 duplicit sloučeno, zůstává 1 3
 - Velké knihovny (MapLibre, PMTiles, Supabase) jsou v samostatných souborech. Stahují se souběžně a při nové verzi appky zůstanou v mezipaměti.
 - Administrace, formulář pro kempy, plán trasy, offline, přidání místa a akce v detailu se stahují až při otevření.
 - Service worker drží všechny soubory appky v telefonu, další návštěvy jsou okamžité.
+
+## 56. Evidence údajů pro velká auta (26. 12. 2026)
+- `app.vehicle_facts`: jeden řádek je jeden údaj o jednom místě. Má hodnotu, zdroj, URL, krátký podklad, způsob získání, stav (čeká / schváleno / zamítnuto) a datum. Každá změna se zapisuje do `app.vehicle_facts_history`.
+- Důvěryhodnost zdrojů je v `app.vehicle_trust`: admin 95, provozovatel 90, návštěvníci 75, web provozovatele 70, OSM 55, podklady Stání 50, automatické dohledání 45, letecký snímek 25. Platí vždy schválený údaj s nejvyšší důvěryhodností (`app.vehicle_best`). Do základních limitů se propíše jen ten, takže horší zdroj lepší nepřepíše.
+- Rozpory nad 10 % hlídá `app.vehicle_conflicts`.
+- Před změnou jsou zálohy ve schématu `backup` (`*_20261226`).

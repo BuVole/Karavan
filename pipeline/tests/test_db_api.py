@@ -878,3 +878,21 @@ def test_user_photos(db, user, anon):
     finally:
         with db.cursor() as cur:
             cur.execute("update profiles set role = 'user' where id = %s", (USER,))
+
+
+def test_vehicle_facts_trust(db, anon):
+    sid = spot_id(anon, "DEMO Kemp 1")
+    with db.cursor() as cur:
+        cur.execute("select app.vehicle_add(%s, 'max_length_m', 12, null, 'ai_web', null, 'test', 'ai_web', 'approved')", (sid,))
+        cur.execute("select app.vehicle_add(%s, 'max_length_m', 10, null, 'operator', null, 'test', 'operator_form', 'approved')", (sid,))
+        cur.execute("select app.vehicle_add(%s, 'max_length_m', 12, null, 'ai_web', null, 'test', 'ai_web', 'approved')", (sid,))
+        cur.execute("select value_num, source_kind from app.vehicle_best where spot_id = %s and field = 'max_length_m'", (sid,))
+        v, src = cur.fetchone()
+        assert float(v) == 10 and src == "operator"
+        cur.execute("select count(*) from app.vehicle_facts where spot_id = %s and method <> 'layer_seed'", (sid,))
+        assert cur.fetchone()[0] == 2  # duplicitní údaj se neuložil znovu
+        cur.execute("select count(*) from app.vehicle_conflicts where spot_id = %s", (sid,))
+        assert cur.fetchone()[0] >= 1
+    d = anon.rpc("api_spot_detail", p_id=sid)
+    assert float(d["max_length_m"]) == 10
+    assert d["info"]["vehicle"]["max_length_m"]["src"] == "operator"
