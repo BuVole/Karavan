@@ -280,7 +280,7 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
       <InfoSection info={d.info} kind={d.spot_kind} />
       <NearbySection items={d.nearby} />
       {d.info?.photos?.length ? <OwnPhotosSection photos={d.info.photos} /> : null}
-      <PhotosSection lat={d.lat} lon={d.lon} />
+      <PhotosSection lat={d.lat} lon={d.lon} name={d.name} />
 
       <section>
         <h3>Bezpečnost <span className="h-sub">12 měsíců</span></h3>

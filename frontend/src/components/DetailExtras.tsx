@@ -149,51 +149,74 @@ export function OwnPhotosSection({ photos }: { photos?: { path: string; category
   );
 }
 
-export function PhotosSection({ lat, lon }: { lat: number; lon: number }) {
-  const [photos, setPhotos] = useState<Photo[] | null>(null);
+const CAMP_WORDS = /(kemp|camp|autokemp|autocamp|karavan|caravan|stellplatz|tábořišt|taborist)/i;
+const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Fotky z Wikimedia Commons: přednostně ty přímo z kempu (do 300 m nebo s názvem kempu v popisu). */
+export function PhotosSection({ lat, lon, name }: { lat: number; lon: number; name?: string | null }) {
+  const [photos, setPhotos] = useState<(Photo & { m: number; here: boolean })[] | null>(null);
   useEffect(() => {
     const ac = new AbortController();
     const u = new URL("https://commons.wikimedia.org/w/api.php");
     u.search = new URLSearchParams({
       action: "query", format: "json", origin: "*", generator: "geosearch",
-      ggscoord: `${lat}|${lon}`, ggsradius: "1000", ggsnamespace: "6", ggslimit: "12",
-      prop: "imageinfo", iiprop: "url|extmetadata|mime", iiurlwidth: "480",
-      iiextmetadatafilter: "Artist|LicenseShortName|ObjectName",
+      ggscoord: `${lat}|${lon}`, ggsradius: "1000", ggsnamespace: "6", ggslimit: "40",
+      prop: "imageinfo|coordinates", colimit: "max", iiprop: "url|extmetadata|mime", iiurlwidth: "480",
+      iiextmetadatafilter: "Artist|LicenseShortName|ObjectName|ImageDescription",
     }).toString();
+    // slova z názvu kempu (bez obecných), podle nich poznáme fotky přímo z kempu
+    const words = norm(name ?? "").split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !CAMP_WORDS.test(w));
     fetch(u, { signal: ac.signal })
       .then((r) => r.json())
       .then((j) => {
-        const pages = Object.values((j?.query?.pages ?? {}) as Record<string, { title: string; imageinfo?: { mime: string; thumburl: string; descriptionurl: string; extmetadata?: Record<string, { value: string }> }[] }>);
+        type Page = { title: string; coordinates?: { lat: number; lon: number }[];
+          imageinfo?: { mime: string; thumburl: string; descriptionurl: string; extmetadata?: Record<string, { value: string }> }[] };
+        const pages = Object.values((j?.query?.pages ?? {}) as Record<string, Page>);
         const out = pages
           .map((p) => ({ p, ii: p.imageinfo?.[0] }))
           .filter(({ ii }) => ii && /^image\/(jpeg|png|webp)$/.test(ii.mime))
-          .slice(0, 6)
-          .map(({ p, ii }) => ({
-            title: strip(ii!.extmetadata?.ObjectName?.value ?? p.title.replace(/^File:|\.\w+$/g, "")),
-            thumb: ii!.thumburl,
-            page: ii!.descriptionurl,
-            author: strip(ii!.extmetadata?.Artist?.value ?? "neznámý autor"),
-            license: strip(ii!.extmetadata?.LicenseShortName?.value ?? ""),
-          }));
+          .map(({ p, ii }) => {
+            const c = p.coordinates?.[0];
+            const m = c ? dist(lat, lon, c.lat, c.lon) : 999;
+            const text = norm(`${p.title} ${strip(ii!.extmetadata?.ObjectName?.value ?? "")} ${strip(ii!.extmetadata?.ImageDescription?.value ?? "")}`);
+            const named = words.some((w) => text.includes(w)) || CAMP_WORDS.test(text);
+            const here = m <= 300 || (named && m <= 1000);
+            return {
+              title: strip(ii!.extmetadata?.ObjectName?.value ?? p.title.replace(/^File:|\.\w+$/g, "")),
+              thumb: ii!.thumburl, page: ii!.descriptionurl,
+              author: strip(ii!.extmetadata?.Artist?.value ?? "neznámý autor"),
+              license: strip(ii!.extmetadata?.LicenseShortName?.value ?? ""),
+              m, here, score: (named ? 0 : 1000) + m,
+            };
+          })
+          .sort((a, b) => a.score - b.score)
+          .slice(0, 6);
         setPhotos(out);
       })
       .catch(() => setPhotos([]));
     return () => ac.abort();
-  }, [lat, lon]);
+  }, [lat, lon, name]);
 
   if (!photos?.length) return null;
+  const fromCamp = photos.some((p) => p.here);
   return (
     <section>
-      <h3><Camera size={18} /> Fotky z okolí <span className="h-sub">do 1 km</span></h3>
+      <h3><Camera size={18} /> {fromCamp ? "Fotky z místa" : "Fotky z okolí"} <span className="h-sub">{fromCamp ? "Wikimedia Commons" : "do 1 km"}</span></h3>
       <div className="photos">
         {photos.map((p) => (
           <a key={p.page} href={p.page} target="_blank" rel="noopener" className="photo" title={p.title}>
             <img src={p.thumb} alt={p.title} loading="lazy" />
-            <span className="photo-cap">{p.author}{p.license ? ` · ${p.license}` : ""}</span>
+            <span className="photo-cap">{p.m < 999 ? `${p.m < 1000 ? Math.round(p.m / 10) * 10 + " m" : ""} · ` : ""}{p.author}{p.license ? ` · ${p.license}` : ""}</span>
           </a>
         ))}
       </div>
-      <p className="muted small src-note">Wikimedia Commons. Fotky nemusí zachycovat přímo toto místo.</p>
+      <p className="muted small src-note">Volně šiřitelné fotky z Wikimedia Commons, nejdřív ty přímo z místa. Vzdálenost je od středu místa.</p>
     </section>
   );
+}
+
+function dist(a: number, b: number, c: number, d: number) {
+  const R = 6371000, r = Math.PI / 180;
+  const x = (d - b) * r * Math.cos(((a + c) / 2) * r), y = (c - a) * r;
+  return Math.round(Math.sqrt(x * x + y * y) * R);
 }
