@@ -831,3 +831,5 @@ textarea { resize: vertical; }
 .h-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .h-row > span:first-child { display: inline-flex; align-items: center; gap: 8px; }
 .h-row .big-ok { font-size: 0.74rem; white-space: nowrap; }
+.aerial-est { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); font-size: 0.86rem; }
+.aerial-est p { margin: 4px 0; }
