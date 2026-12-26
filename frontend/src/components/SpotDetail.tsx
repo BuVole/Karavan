@@ -3,7 +3,7 @@ import { spotPath } from "../slug";
 import { spotSummary } from "../summary";
 import AerialView from "./AerialView";
 import { localDetail } from "../offline";
-import { ArrowLeft, Heart, Share2, CalendarCheck, ChevronRight, Sparkles, Camera, Caravan, ExternalLink, Flag, LifeBuoy, Navigation, Star, TriangleAlert, Users } from "lucide-react";
+import { Truck, ArrowLeft, Heart, Share2, CalendarCheck, ChevronRight, Sparkles, Camera, Caravan, ExternalLink, Flag, LifeBuoy, Navigation, Star, TriangleAlert, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SvcIcon } from "../icons";
 import { InfoSection, NearbySection, OwnPhotosSection, PhotosSection } from "./DetailExtras";
@@ -195,6 +195,9 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
           <span>Karavan za autem <b>{SVC_LABEL[d.allows_caravan]}</b></span>
           {d.maxstay_hours && <span>Max. pobyt <b>{d.maxstay_hours} h</b></span>}
         </div>
+        {((d.max_length_m ?? 0) >= 10 || (d.max_weight_t ?? 0) > 3.5 || (d.max_height_m ?? 0) >= 3.8) && (
+          <p className="big-ok"><Truck size={16} /> Vhodné i pro velká auta</p>
+        )}
         {limits.some(([, v]) => v != null) ? (
           <div className="limits">
             {limits.filter(([, v]) => v != null).map(([label, val, unit]) => (
@@ -215,7 +218,7 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
         {limits.every(([, v]) => v == null) && ["campsite", "caravan_site", "aire"].includes(d.spot_kind)
           && (d.allows_motorhome === "yes" || d.allows_caravan === "yes") ? (
           <p className="small limits-typical">
-            Běžné rozměry obytných aut a karavanů jsou povolené. Velká auta nad 3,5 t: <b>nezjištěno</b>.
+            Obytná auta a karavany v běžných rozměrech (do 3,5 t) se sem vejdou.
           </p>
         ) : limits.some(([, v]) => v == null) && (
           <details className="limits-more">
