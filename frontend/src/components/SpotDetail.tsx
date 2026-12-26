@@ -216,14 +216,16 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
           {d.maxstay_hours && <span>Max. pobyt <b>{d.maxstay_hours} h</b></span>}
         </div>
         {limits.some(([, v]) => v != null) && (
-          <div className="veh-box limits-box">
-            <div className="veh-box-head">
+          <details className="veh-box limits-box">
+            <summary>
               <span className="veh-box-ic"><Truck size={16} /></span>
               <span className="veh-box-txt">
                 <small>Rozměrové limity místa</small>
-                <b>{limits.filter(([, v]) => v != null).length === 1 ? "Uvedený limit" : "Uvedené limity"}</b>
+                <b>{limits.filter(([, v]) => v != null).map(([l, v, u]) => `${l} ${String(v).replace(".", ",")} ${u}`).join(" · ")}</b>
+                <small className="veh-box-fit">{limits.some(([l, v]) => v != null && VERIFIED.has(d.info?.vehicle?.[LIMIT_FIELD[l]]?.src ?? "")) ? "ověřeno" : "neověřeno, ze starších podkladů"}</small>
               </span>
-            </div>
+              <ChevronDown size={18} className="veh-box-chev" />
+            </summary>
             <div className="limits">
               {limits.filter(([, v]) => v != null).map(([label, val, unit]) => {
                 const f = LIMIT_FIELD[label];
@@ -239,15 +241,12 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
               })}
             </div>
             {limits.some(([, v]) => v == null) && (
-              <details className="limits-more">
-                <summary>Další limity nejsou uvedené</summary>
-                <p className="muted small">
-                  Neuvedeno: {limits.filter(([, v]) => v == null).map(([l]) => l.toLowerCase()).join(", ")}. Kempy rozměrové limity skoro nikdy
-                  nezveřejňují. Skutečné omezení bývá na příjezdu (podjezd, most, úzká ulice).
-                </p>
-              </details>
+              <p className="muted small limits-none">
+                Neuvedeno: {limits.filter(([, v]) => v == null).map(([l]) => l.toLowerCase()).join(", ")}. Kempy rozměrové limity skoro nikdy
+                nezveřejňují. Skutečné omezení bývá na příjezdu (podjezd, most, úzká ulice).
+              </p>
             )}
-          </div>
+          </details>
         )}
         {d.info?.vehicle?.aerial_observation?.text && (
           <details className={`veh-box aerial-est${aerialTone ? " " + aerialTone : ""}`}>
@@ -293,14 +292,16 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
           </details>
         )}
         {roads.length > 0 && (
-          <div className="veh-box road-limits">
-            <div className="veh-box-head">
+          <details className="veh-box road-limits">
+            <summary>
               <span className="veh-box-ic warn"><TriangleAlert size={16} /></span>
               <span className="veh-box-txt">
                 <small>Omezení na silnicích v okolí</small>
                 <b>{roads.length === 1 ? "1 omezení do 400 m" : `${roads.length} omezení do 400 m`}</b>
+                <small className="veh-box-fit">{roads.map((r) => `${ROAD_LABEL[r.kind]} max ${String(r.value).replace(".", ",")} ${r.kind === "weight" ? "t" : "m"}`).join(" · ")}</small>
               </span>
-            </div>
+              <ChevronDown size={18} className="veh-box-chev" />
+            </summary>
             <ul>
               {roads.map((r) => {
                 const label = <>{ROAD_LABEL[r.kind]} max <b>{String(r.value).replace(".", ",")} {r.kind === "weight" ? "t" : "m"}</b></>;
@@ -321,7 +322,7 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
               })}
             </ul>
             <p className="muted small">Podle OpenStreetMap, vzdušnou čarou. Omezení nemusí ležet přímo na vaší trase.</p>
-          </div>
+          </details>
         )}
         {!filters.vehicle && limits.some(([, v]) => v != null) && <p className="muted small"><button className="link" onClick={onVehicle}>Zadejte rozměry svého vozu</button> a appka je porovná s limity místa.</p>}
         {["campsite", "caravan_site", "aire", "private_host", "parking"].includes(d.spot_kind) && (

@@ -866,3 +866,7 @@ textarea { resize: vertical; }
 .limit.verified { background: var(--ok-soft); }
 .limit.verified .limit-src { color: var(--ok); font-weight: 650; }
 .limits-box .limits-more { margin: 0; padding: 0 12px 10px; }
+.veh-box > summary:focus:not(:focus-visible) { outline: none; }
+.veh-box > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 12px; }
+.limits-box .limits-none { margin: 0; padding: 0 12px 10px; }
+.road-limits .veh-box-fit { color: var(--warn); }
