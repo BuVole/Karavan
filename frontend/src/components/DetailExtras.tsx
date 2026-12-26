@@ -150,6 +150,7 @@ export function OwnPhotosSection({ photos }: { photos?: { path: string; category
 }
 
 const CAMP_WORDS = /(kemp|camp|autokemp|autocamp|karavan|caravan|stellplatz|tábořišt|taborist)/i;
+const SKIP = /(hrbitov|hrob|nahrob|krypt|urn|cemetery|graveyard|grave|tomb|friedhof|grab|cmentarz|begraafplaats|smutecni|pohreb|kostnice)/i;
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 /** Fotky z Wikimedia Commons: přednostně ty přímo z kempu (do 300 m nebo s názvem kempu v popisu). */
@@ -175,6 +176,8 @@ export function PhotosSection({ lat, lon, name }: { lat: number; lon: number; na
         const out = pages
           .map((p) => ({ p, ii: p.imageinfo?.[0] }))
           .filter(({ ii }) => ii && /^image\/(jpeg|png|webp)$/.test(ii.mime))
+          // žádné hřbitovy, hroby a podobné fotky, ke kempu se nehodí
+          .filter(({ p, ii }) => !SKIP.test(norm(`${p.title} ${strip(ii!.extmetadata?.ObjectName?.value ?? "")} ${strip(ii!.extmetadata?.ImageDescription?.value ?? "")}`)))
           .map(({ p, ii }) => {
             const c = p.coordinates?.[0];
             const m = c ? dist(lat, lon, c.lat, c.lon) : 999;
