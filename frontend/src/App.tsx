@@ -1,14 +1,11 @@
 import { CloudDownload, Map as MapsIcon, Route as RouteIcon, CircleUser, Heart, ShieldCheck, Info, List, LocateFixed, LogOut, Map as MapIcon, MapPinPlus, Moon, Sun, SunMoon, X } from "lucide-react";
 import { useFavorites } from "./favorites";
-import ProposeSheet from "./components/ProposeSheet";
 import { spotTitle } from "./labels";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, type ComponentType, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { configured, deleteTrip, myProfile, myTrips, saveTrip, searchSpots, shareLink, shareTrip, sharedTrip, signOut, spotDetail, spotsAlong, tripGet, type TripEnd } from "./api";
-import RoutePanel from "./components/RoutePanel";
-import OfflineSheet from "./components/OfflineSheet";
 import { localSearch, packs } from "./offline";
 import { forQuery, type Route } from "./route";
-import ActionSheet, { type ActionKind } from "./components/ActionSheets";
+import type { ActionKind } from "./components/ActionSheets";
 import LoginSheet from "./components/LoginSheet";
 import { useSession } from "./session";
 import FilterBar from "./components/FilterBar";
@@ -23,6 +20,17 @@ import { useTheme } from "./theme";
 import { KIND, LEGALITY } from "./labels";
 import { load, save } from "./storage";
 import type { Filters, SpotListItem } from "./types";
+
+// méně používané části se stahují až při otevření (rychlejší první načtení)
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function lazyPart<P extends object>(f: () => Promise<{ default: ComponentType<P> }>) {
+  const L = lazy(f);
+  return (p: P) => <Suspense fallback={null}><L {...(p as any)} /></Suspense>;
+}
+const RoutePanel = lazyPart(() => import("./components/RoutePanel"));
+const OfflineSheet = lazyPart(() => import("./components/OfflineSheet"));
+const ProposeSheet = lazyPart(() => import("./components/ProposeSheet"));
+const ActionSheet = lazyPart(() => import("./components/ActionSheets"));
 
 const MAX_BBOX_DEG2 = 16; // musí odpovídat MAX_BBOX_DEG2 v API
 

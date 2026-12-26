@@ -1,8 +1,6 @@
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
+import { lazy, StrictMode, Suspense } from "react";
 import App from "./App";
-import OperatorForm from "./components/OperatorForm";
-import AdminPanel from "./components/AdminPanel";
+import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/bricolage-grotesque";
 import "./styles.css";
@@ -20,12 +18,18 @@ registerSW({
   },
 });
 
+// administrace a formulář pro kempy se stahují jen, když je někdo otevře
+const OperatorForm = lazy(() => import("./components/OperatorForm"));
+const AdminPanel = lazy(() => import("./components/AdminPanel"));
+
 const q = new URLSearchParams(location.search);
 const doplnit = q.get("doplnit");
 const admin = q.has("admin");
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {admin ? <AdminPanel /> : doplnit ? <OperatorForm id={doplnit} /> : <App />}
+    <Suspense fallback={<div className="boot">Načítám…</div>}>
+      {admin ? <AdminPanel /> : doplnit ? <OperatorForm id={doplnit} /> : <App />}
+    </Suspense>
   </StrictMode>,
 );

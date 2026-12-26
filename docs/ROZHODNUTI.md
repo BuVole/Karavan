@@ -212,3 +212,8 @@ První běh: 967 parkovišť archivováno, 19 duplicit sloučeno, zůstává 1 3
 ## 54. Služby z výlevky a vody uvnitř kempu (26. 12. 2026)
 - Když v kempu, který bere obytné vozy nebo karavany, leží samostatná výlevka nebo voda (do 200 m, podle `app.spot_context`), kemp dostane výlevka/voda = ano. Přepisuje se jen tam, kde údaj chyběl.
 - Běží každou noc ve 4:58 (`inherit-child-services`).
+
+## 55. Rychlejší načítání (26. 12. 2026)
+- Velké knihovny (MapLibre, PMTiles, Supabase) jsou v samostatných souborech. Stahují se souběžně a při nové verzi appky zůstanou v mezipaměti.
+- Administrace, formulář pro kempy, plán trasy, offline, přidání místa a akce v detailu se stahují až při otevření.
+- Service worker drží všechny soubory appky v telefonu, další návštěvy jsou okamžité.

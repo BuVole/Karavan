@@ -823,3 +823,5 @@ textarea { resize: vertical; }
 .limits-more { margin-top: 8px; font-size: 0.86rem; }
 .limits-more summary { cursor: pointer; color: var(--ink-2); }
 .limits-more p { margin: 6px 0 0; }
+
+.boot { display: grid; place-items: center; height: 100vh; color: var(--muted); font-size: 0.95rem; }

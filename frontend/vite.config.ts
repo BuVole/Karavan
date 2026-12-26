@@ -6,6 +6,19 @@ import { VitePWA } from "vite-plugin-pwa";
 const base = process.env.VITE_BASE ?? "/";
 
 export default defineConfig({
+  build: {
+    rollupOptions: {
+      output: {
+        // velké knihovny zvlášť: stahují se souběžně a při nové verzi appky zůstanou v mezipaměti
+        manualChunks(id: string) {
+          if (id.includes("node_modules/maplibre-gl")) return "maplibre";
+          if (id.includes("node_modules/pmtiles") || id.includes("node_modules/@protomaps")) return "mapdata";
+          if (id.includes("node_modules/@supabase")) return "supabase";
+          return undefined;
+        },
+      },
+    },
+  },
   base,
   define: { __BUILD__: JSON.stringify(new Date().toISOString()) },
   plugins: [
