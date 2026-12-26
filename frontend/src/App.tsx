@@ -566,6 +566,7 @@ export default function App() {
 
       {detailId && (
         <SpotDetail
+          onVehicle={() => setVehicleOpen(true)}
           id={detailId}
           filters={filters}
           offline={offline}
