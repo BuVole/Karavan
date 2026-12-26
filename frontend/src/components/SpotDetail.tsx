@@ -214,6 +214,9 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
         {d.info?.vehicle?.aerial_observation?.text && (
           <div className="aerial-est">
             <b>Orientační odhad z leteckého snímku</b>
+            {d.info.vehicle.aerial_fit_length_m?.num != null && (
+              <p className="aerial-fit">Vejde se vůz přibližně do <b>{String(d.info.vehicle.aerial_fit_length_m.num).replace(".0", "").replace(".", ",")} m</b></p>
+            )}
             <p>{((t) => t.charAt(0).toUpperCase() + t.slice(1))(d.info.vehicle.aerial_observation.text.replace(/^Orientační odhad z ortofota ČÚZK:\s*/, ""))}</p>
             <small className="muted">Měřeno na ortofotu ČÚZK s rozlišením 19 cm na pixel, odhad je poměrně přesný (±1 m). Nepotvrzuje ale povolení vjezdu, nosnost ani přespání.</small>
           </div>

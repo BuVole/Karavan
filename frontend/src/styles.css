@@ -833,3 +833,4 @@ textarea { resize: vertical; }
 .h-row .big-ok { font-size: 0.74rem; white-space: nowrap; }
 .aerial-est { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); font-size: 0.86rem; }
 .aerial-est p { margin: 4px 0; }
+.aerial-fit { font-size: 0.95rem; }

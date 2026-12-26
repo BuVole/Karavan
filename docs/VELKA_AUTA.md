@@ -35,3 +35,9 @@
   - Praguecamp: „Délka vozidla do 7,5 m“. Nejspíš jde o kategorii v rezervačním formuláři, ne o limit, proto je potřeba ruční kontrola.
 - Závěr: české kempy rozměry na webu skoro neuvádějí. Automatický sběr přinese málo, hlavní zdroj musí být provozovatelé (formulář) a karavanisté (Byl/a jsem tu). PDF ceníky jsou na 11 stránkách, čtení PDF je další krok.
 - Letecký snímek (ortofoto ČÚZK, zoom 19, 0,19 m/px): ruční pilot na 2 místech ukázal, že jde rozpoznat povrch, šířku příjezdu a délku stojících vozů (±1 m). Uložené jako „orientační odhad z leteckého snímku“ (důvěryhodnost 25), ke schválení.
+
+## Letecké snímky: pravidlo měření (26. 12. 2026)
+- Měří se volné místo, ne auta, která na snímku stojí. Výsledek zní „vejde se vůz přibližně do X m“, pole `aerial_fit_length_m`, plus popis povrchu, příjezdu a otočení (`aerial_observation`).
+- Snímek: ortofoto ČÚZK zoom 19 (19 cm/px), výřez 120 × 120 m s mřížkou 5 m (`/tmp/aer/comp2.py`, kopie ve `scripts/aerial_tile.py`).
+- Nikdy se tím nepotvrzuje povolení vjezdu, nosnost ani přespání. Do limitů kempu se nepropisuje.
+- Kde bod na snímku neukazuje na rozpoznatelné stání (pole, les), odhad se neukládá.
