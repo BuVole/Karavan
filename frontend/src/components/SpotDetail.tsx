@@ -186,7 +186,11 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
       )}
 
       <section>
-        <h3><Caravan size={18} /> Vozidlo</h3>
+        <h3 className="h-row"><span><Caravan size={18} /> Vozidlo</span>
+          {((d.max_length_m ?? 0) >= 10 || (d.max_weight_t ?? 0) > 3.5 || (d.max_height_m ?? 0) >= 3.8) && (
+            <span className="big-ok" title="Místo uvádí rozměry i pro velká auta"><Truck size={14} /> Pro velká auta</span>
+          )}
+        </h3>
         <div className="allow-row">
           <span>
             Obytný vůz <b>{SVC_LABEL[d.allows_motorhome]}</b>
@@ -195,9 +199,6 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
           <span>Karavan za autem <b>{SVC_LABEL[d.allows_caravan]}</b></span>
           {d.maxstay_hours && <span>Max. pobyt <b>{d.maxstay_hours} h</b></span>}
         </div>
-        {((d.max_length_m ?? 0) >= 10 || (d.max_weight_t ?? 0) > 3.5 || (d.max_height_m ?? 0) >= 3.8) && (
-          <p className="big-ok"><Truck size={16} /> Vhodné i pro velká auta</p>
-        )}
         {limits.some(([, v]) => v != null) ? (
           <div className="limits">
             {limits.filter(([, v]) => v != null).map(([label, val, unit]) => (

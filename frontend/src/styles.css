@@ -827,4 +827,7 @@ textarea { resize: vertical; }
 .boot { display: grid; place-items: center; height: 100vh; color: var(--muted); font-size: 0.95rem; }
 
 .limits-typical { margin: 8px 0 0; color: var(--ink-2); }
-.big-ok { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0; padding: 5px 10px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); font-weight: 650; font-size: 0.84rem; }
+.big-ok { display: inline-flex; align-items: center; gap: 5px; margin: 0; padding: 4px 9px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); font-weight: 650; font-size: 0.84rem; }
+.h-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.h-row > span:first-child { display: inline-flex; align-items: center; gap: 8px; }
+.h-row .big-ok { font-size: 0.74rem; white-space: nowrap; }
