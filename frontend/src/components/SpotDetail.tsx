@@ -243,7 +243,7 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
             <p className="muted small">Vzdušnou čarou – nemusí ležet přímo na vaší trase.</p>
           </div>
         )}
-        {!filters.vehicle && <p className="muted small">Zadejte rozměry vozidla a porovnáme je s limity.</p>}
+        {!filters.vehicle && limits.some(([, v]) => v != null) && <p className="muted small">Tip: v liště nahoře klepněte na „Moje vozidlo“, zadejte rozměry a appka je porovná s limity místa.</p>}
         {["campsite", "caravan_site", "aire", "private_host", "parking"].includes(d.spot_kind) && (
           <a className="link small op-link" href={`${location.pathname}?doplnit=${d.id}`} target="_blank" rel="noopener">
             Něco nesedí? Navrhnout úpravu údajů
