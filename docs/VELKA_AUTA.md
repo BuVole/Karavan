@@ -21,3 +21,17 @@
 6. Formulář provozovatele s minutovým dotazníkem, „Byl/a jsem tu“ s profilem vozidla.
 7. Administrace „Velká obytná auta“.
 8. Testy včetně mobilu a offline.
+
+## Etapa 2: hotovo (26. 12. 2026)
+- Evidence `app.vehicle_facts` (20 druhů údajů), důvěryhodnost zdrojů, historie změn, rozpory, propisování nejlepšího údaje, API pro administraci (seznam, schválení nebo zamítnutí s možnou opravou, statistiky).
+- Zálohy ve schématu `backup` (`spot_overlay`, `spot_notes`, `spots` k 26. 12. 2026).
+- Zapsáno 23 limitů, které už v datech byly (výchozí stav, schválené).
+
+## Etapa 3: pilot (26. 12. 2026)
+- 50 náhodných kempů a stání s webem: 192 stránek (úvod + podstránky). Weby fungovaly u 40 z 50. Robots.txt nic nezakázal.
+- Nalezené údaje: 3 místa (6 %), všechna jdou ke schválení.
+  - Kemp pod hrází: ceník „Obytný automobil nad 3,5 t“, takže nad 3,5 t = ano.
+  - Camp Slivenec: parcely přes 50 m².
+  - Praguecamp: „Délka vozidla do 7,5 m“. Nejspíš jde o kategorii v rezervačním formuláři, ne o limit, proto je potřeba ruční kontrola.
+- Závěr: české kempy rozměry na webu skoro neuvádějí. Automatický sběr přinese málo, hlavní zdroj musí být provozovatelé (formulář) a karavanisté (Byl/a jsem tu). PDF ceníky jsou na 11 stránkách, čtení PDF je další krok.
+- Letecký snímek (ortofoto ČÚZK, zoom 19, 0,19 m/px): ruční pilot na 2 místech ukázal, že jde rozpoznat povrch, šířku příjezdu a délku stojících vozů (±1 m). Uložené jako „orientační odhad z leteckého snímku“ (důvěryhodnost 25), ke schválení.
