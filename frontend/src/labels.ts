@@ -42,6 +42,7 @@ export const KIND: Record<string, string> = {
   dump_station: "Výlevka",
   service_only: "Voda",
   user_tip: "Tip od karavanistů",
+  user_mention: "Zmínka ze sítí",
   other: "Jiné",
 };
 

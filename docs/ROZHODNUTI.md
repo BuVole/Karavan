@@ -204,3 +204,7 @@ První běh: 967 parkovišť archivováno, 19 duplicit sloučeno, zůstává 1 3
 ## 52. Letecký pohled z ortofota ČÚZK (26. 12. 2026)
 - Pokud k místu nikdo nepřidal fotky, ukazuje detail výřez z ortofota ČÚZK (dlaždice ORTOFOTO_WM, zoom 18) se špendlíkem. Ortofoto je od 1. 7. 2023 otevřená data pod CC BY 4.0, uvádíme „© ČÚZK, CC BY 4.0“.
 - Snímky z Mapy.cz ani Google nepoužíváme, jejich podmínky to nedovolují.
+
+## 53. Zmínky ze sítí (26. 12. 2026)
+- Nový druh `user_mention`: parkoviště, o kterých někdo napsal, že se tam dá přespat, ale noc nepopsal. Z tabulky jde o „Pouhá zmínka“ a „Bez potvrzení“.
+- Na mapě má žlutou barvu a ikonu bubliny. V detailu je upozornění, ať má člověk náhradní plán. Nemá stránku pro vyhledávače.

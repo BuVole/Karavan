@@ -702,7 +702,7 @@ function Legend() {
         <div className="legend-panel glass">
           <div className="legend-title">Druh místa</div>
           <ul className="legend-kinds">
-            {(["campsite", "caravan_site", "parking", "private_host", "service_only", "dump_station", "user_tip"] as const).map((k) => (
+            {(["campsite", "caravan_site", "parking", "private_host", "service_only", "dump_station", "user_tip", "user_mention"] as const).map((k) => (
               <li key={k}>
                 <span className="kind-dot" data-kind={k}><KindIcon k={k} size={13} /></span> {KIND[k]}
               </li>
@@ -715,7 +715,8 @@ function Legend() {
                 <span className="dot" style={{ background: v.color, borderColor: v.stroke }} /> {v.label}
               </li>
             ))}
-            <li><span className="dot" style={{ background: "#b98ae0", borderColor: "#7b3fb3" }} /> Tip od karavanistů (neověřeno)</li>
+            <li><span className="dot" style={{ background: "#b98ae0", borderColor: "#7b3fb3" }} /> Tip od karavanistů (někdo tu přespal)</li>
+            <li><span className="dot" style={{ background: "#f2c46b", borderColor: "#b07d18" }} /> Zmínka ze sítí (nikdo noc nepopsal)</li>
             <li className="muted small">Průhledný pin = dnes hlášeno plno</li>
           </ul>
           <div className="muted small legend-ver">Verze {new Date(__BUILD__).toLocaleString("cs-CZ", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}</div>

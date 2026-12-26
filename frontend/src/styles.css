@@ -816,3 +816,6 @@ textarea { resize: vertical; }
 .aerial-tiles img { position: absolute; width: 256px; height: 256px; max-width: none; user-select: none; }
 .aerial-pin { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%;
   background: #e2473b; border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.25), 0 2px 6px rgba(0,0,0,.4); }
+
+.tip-note.mention { background: rgba(242, 196, 107, 0.2); border-color: rgba(176, 125, 24, 0.35); }
+.kind-dot[data-kind="user_mention"], .li-kind[data-kind="user_mention"] { background: #e0a93c; }

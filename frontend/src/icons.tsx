@@ -4,6 +4,7 @@ import {
   Droplet,
   House,
   HeartHandshake,
+  MessageCircle,
   MapPin,
   SquareParking,
   Tent,
@@ -40,6 +41,7 @@ export const KIND_ICON: Record<string, LucideIcon> = {
   dump_station: Bath,
   service_only: Droplet,
   user_tip: HeartHandshake,
+  user_mention: MessageCircle,
   other: MapPin,
 };
 

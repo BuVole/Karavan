@@ -156,6 +156,8 @@ async function addKindIcons(m: MLMap) {
 
 const TIP_COLOR = "#b98ae0";
 const TIP_STROKE = "#7b3fb3";
+const MENTION_COLOR = "#f2c46b";
+const MENTION_STROKE = "#b07d18";
 
 function legalityMatch(prop: "color" | "stroke") {
   return [
@@ -290,8 +292,8 @@ export default function MapView({ spots, selectedId, flyTo, me, onBounds, onSele
         filter: ["!", ["has", "point_count"]],
         paint: {
           // tip od karavanistů: vlastní fialová barva, ať je vidět, že jde o neověřené místo
-          "circle-color": ["case", ["==", ["get", "kind"], "user_tip"], TIP_COLOR, legalityMatch("color")],
-          "circle-stroke-color": ["case", ["==", ["get", "kind"], "user_tip"], TIP_STROKE, legalityMatch("stroke")],
+          "circle-color": ["case", ["==", ["get", "kind"], "user_tip"], TIP_COLOR, ["==", ["get", "kind"], "user_mention"], MENTION_COLOR, legalityMatch("color")],
+          "circle-stroke-color": ["case", ["==", ["get", "kind"], "user_tip"], TIP_STROKE, ["==", ["get", "kind"], "user_mention"], MENTION_STROKE, legalityMatch("stroke")],
           "circle-stroke-width": ["case", ["==", ["get", "id"], ""], 5, 3],
           "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 9, 10, 12, 14, 15],
           // dnes hlášeno plno -> průhlednější

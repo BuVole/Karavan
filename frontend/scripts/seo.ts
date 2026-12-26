@@ -81,7 +81,7 @@ async function main() {
   });
   if (!r.ok) throw new Error(`api_offline_pack: HTTP ${r.status}`);
   // tipy od karavanistů jsou neověřená místa, do vyhledávačů je nedáváme
-  const items: Item[] = ((await r.json()).items as Item[]).filter((s) => s.spot_kind !== "user_tip");
+  const items: Item[] = ((await r.json()).items as Item[]).filter((s) => s.spot_kind !== "user_tip" && s.spot_kind !== "user_mention");
   const today = new Date().toISOString().slice(0, 10);
   const urls: string[] = [SITE, SITE + "mista/"];
   for (const s of items) {
