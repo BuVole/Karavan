@@ -3,7 +3,7 @@ import { spotPath } from "../slug";
 import { spotSummary } from "../summary";
 import AerialView from "./AerialView";
 import { localDetail } from "../offline";
-import { Truck, ArrowLeft, Heart, Share2, CalendarCheck, ChevronRight, Sparkles, Camera, Caravan, ExternalLink, Flag, LifeBuoy, Navigation, Star, TriangleAlert, Users } from "lucide-react";
+import { Truck, ArrowLeft, Heart, Share2, CalendarCheck, ChevronRight, Sparkles, Camera, Caravan, ExternalLink, Flag, LifeBuoy, Navigation, Star, TriangleAlert, Users, ChevronDown, MapPin, Ruler } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SvcIcon } from "../icons";
 import { InfoSection, NearbySection, OwnPhotosSection, PhotosSection } from "./DetailExtras";
@@ -211,16 +211,6 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
             ))}
           </div>
         ) : null}
-        {d.info?.vehicle?.aerial_observation?.text && (
-          <div className="aerial-est">
-            <b>Orientační odhad z leteckého snímku</b>
-            {d.info.vehicle.aerial_fit_length_m?.num != null && (
-              <p className="aerial-fit">Vejde se vůz přibližně do <b>{String(d.info.vehicle.aerial_fit_length_m.num).replace(".0", "").replace(".", ",")} m</b></p>
-            )}
-            <p>{((t) => t.charAt(0).toUpperCase() + t.slice(1))(d.info.vehicle.aerial_observation.text.replace(/^Orientační odhad z ortofota ČÚZK:\s*/, ""))}</p>
-            <small className="muted">Měřeno na ortofotu ČÚZK s rozlišením 19 cm na pixel, odhad je poměrně přesný (±1 m). Nepotvrzuje ale povolení vjezdu, nosnost ani přespání.</small>
-          </div>
-        )}
         {checks.length > 0 && (
           <ul className="vehcheck">
             {checks.map((c) => (
@@ -242,18 +232,53 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
             </p>
           </details>
         )}
+        {d.info?.vehicle?.aerial_observation?.text && (
+          <details className="veh-box aerial-est">
+            <summary>
+              <span className="veh-box-ic"><Ruler size={16} /></span>
+              <span className="veh-box-txt">
+                <small>Orientační odhad z leteckého snímku</small>
+                {d.info.vehicle.aerial_fit_length_m?.num != null
+                  ? <b>Vůz do {String(d.info.vehicle.aerial_fit_length_m.num).replace(".0", "").replace(".", ",")} m</b>
+                  : <b>Podrobnosti</b>}
+              </span>
+              <ChevronDown size={18} className="veh-box-chev" />
+            </summary>
+            <div className="veh-box-body">
+              <p>{((t) => t.charAt(0).toUpperCase() + t.slice(1))(d.info.vehicle.aerial_observation.text.replace(/^Orientační odhad z ortofota ČÚZK:\s*/, ""))}</p>
+              <small className="muted">Měřeno na ortofotu ČÚZK s rozlišením 19 cm na pixel, odhad je poměrně přesný (±1 m). Nepotvrzuje ale povolení vjezdu, nosnost ani přespání.</small>
+            </div>
+          </details>
+        )}
         {roads.length > 0 && (
-          <div className="road-limits">
-            <small>Omezení na silnicích do 400 m (dle OpenStreetMap)</small>
+          <div className="veh-box road-limits">
+            <div className="veh-box-head">
+              <span className="veh-box-ic warn"><TriangleAlert size={16} /></span>
+              <span className="veh-box-txt">
+                <small>Omezení na silnicích v okolí</small>
+                <b>{roads.length === 1 ? "1 omezení do 400 m" : `${roads.length} omezení do 400 m`}</b>
+              </span>
+            </div>
             <ul>
-              {roads.map((r) => (
-                <li key={r.kind}>
-                  <TriangleAlert size={14} /> {ROAD_LABEL[r.kind]} max <b>{String(r.value).replace(".", ",")} {r.kind === "weight" ? "t" : "m"}</b>
-                  <span className="muted"> · {r.distance_m} m{r.name ? ` · ${r.name}` : ""}</span>
-                </li>
-              ))}
+              {roads.map((r) => {
+                const label = <>{ROAD_LABEL[r.kind]} max <b>{String(r.value).replace(".", ",")} {r.kind === "weight" ? "t" : "m"}</b></>;
+                const meta = <small className="muted">{r.distance_m} m od místa{r.name ? ` · ${r.name}` : ""}</small>;
+                return (
+                  <li key={r.kind}>
+                    {r.lat != null && r.lon != null ? (
+                      <a href={`https://mapy.com/fnc/v1/showmap?mapset=basic&center=${r.lon},${r.lat}&zoom=18&marker=true`} target="_blank" rel="noopener"
+                        title="Ukázat místo omezení na mapě">
+                        <span className="rl-txt"><span>{label}</span>{meta}</span>
+                        <span className="rl-map"><MapPin size={14} /> Na mapě</span>
+                      </a>
+                    ) : (
+                      <div><span className="rl-txt"><span>{label}</span>{meta}</span></div>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
-            <p className="muted small">Vzdušnou čarou – nemusí ležet přímo na vaší trase.</p>
+            <p className="muted small">Podle OpenStreetMap, vzdušnou čarou. Omezení nemusí ležet přímo na vaší trase.</p>
           </div>
         )}
         {!filters.vehicle && limits.some(([, v]) => v != null) && <p className="muted small"><button className="link" onClick={onVehicle}>Zadejte rozměry svého vozu</button> a appka je porovná s limity místa.</p>}

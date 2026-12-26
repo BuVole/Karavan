@@ -67,6 +67,7 @@ export interface SpotInfo {
 export interface RoadLimit {
   kind: "height" | "weight" | "width" | "length";
   value: number; distance_m: number; highway: string | null; name: string | null;
+  lat?: number; lon?: number;
 }
 
 export interface Nearby {
