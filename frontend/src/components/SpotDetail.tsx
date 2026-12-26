@@ -119,8 +119,7 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
         )}
         {d.spot_kind === "user_mention" && (
           <div className="tip-note mention">
-            <b>Zmínka ze sociálních sítí.</b> Někdo napsal, že se tu dá přespat, ale nikdo zatím nepopsal, jak noc proběhla.
-            Místo jsme neověřili. Před příjezdem zkontrolujte značení a raději mějte náhradní plán.
+            <b>Z karavanových facebookových skupin:</b> někdo napsal, že zde přespal.
           </div>
         )}
         {(() => {

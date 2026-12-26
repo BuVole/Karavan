@@ -716,7 +716,7 @@ function Legend() {
               </li>
             ))}
             <li><span className="dot" style={{ background: "#b98ae0", borderColor: "#7b3fb3" }} /> Tip od karavanistů (někdo tu přespal)</li>
-            <li><span className="dot" style={{ background: "#f2c46b", borderColor: "#b07d18" }} /> Zmínka ze sítí (nikdo noc nepopsal)</li>
+            <li><span className="dot" style={{ background: "#f2c46b", borderColor: "#b07d18" }} /> Zmínka z facebookových skupin</li>
             <li className="muted small">Průhledný pin = dnes hlášeno plno</li>
           </ul>
           <div className="muted small legend-ver">Verze {new Date(__BUILD__).toLocaleString("cs-CZ", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}</div>
