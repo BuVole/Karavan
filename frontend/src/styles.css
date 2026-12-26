@@ -857,3 +857,12 @@ textarea { resize: vertical; }
 .veh-box.good .veh-box-fit { color: var(--ok); }
 .veh-box.unk .veh-box-fit { color: var(--warn); }
 .aerial-est { margin-top: 0; margin-bottom: 4px; }
+
+/* Vozidlo: box s limity místa */
+.veh-box + .veh-box, .limits-box + .veh-box { margin-top: 8px; }
+.limits-box .limits { padding: 0 12px 10px; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
+.limits-box .limit { background: var(--surface); padding: 8px 6px; }
+.limit .limit-src { font-size: 0.66rem; color: var(--muted); line-height: 1.2; display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
+.limit.verified { background: var(--ok-soft); }
+.limit.verified .limit-src { color: var(--ok); font-weight: 650; }
+.limits-box .limits-more { margin: 0; padding: 0 12px 10px; }

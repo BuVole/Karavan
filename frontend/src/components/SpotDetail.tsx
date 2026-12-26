@@ -3,7 +3,7 @@ import { spotPath } from "../slug";
 import { spotSummary } from "../summary";
 import AerialView from "./AerialView";
 import { localDetail } from "../offline";
-import { Truck, ArrowLeft, Heart, Share2, CalendarCheck, ChevronRight, Sparkles, Camera, Caravan, ExternalLink, Flag, LifeBuoy, Navigation, Star, TriangleAlert, Users, ChevronDown, MapPin, Ruler } from "lucide-react";
+import { Truck, ArrowLeft, Heart, Share2, CalendarCheck, ChevronRight, Sparkles, Camera, Caravan, ExternalLink, Flag, LifeBuoy, Navigation, Star, TriangleAlert, Users, ChevronDown, MapPin, Ruler, Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SvcIcon } from "../icons";
 import { InfoSection, NearbySection, OwnPhotosSection, PhotosSection } from "./DetailExtras";
@@ -40,6 +40,8 @@ interface Props {
   onVehicle?: () => void;
 }
 
+const LIMIT_FIELD: Record<string, string> = { Délka: "max_length_m", Výška: "max_height_m", Šířka: "max_width_m", Hmotnost: "max_weight_t" };
+const VERIFIED = new Set(["admin", "operator", "visitors"]);
 const fmtM = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
 
 export default function SpotDetail({ id, filters, offline, reloadKey, onClose, onPick, onAction, isFav, onFav, inTrip = null, onTrip, onVehicle }: Props) {
@@ -213,16 +215,40 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
           <span>Karavan za autem <b>{SVC_LABEL[d.allows_caravan]}</b></span>
           {d.maxstay_hours && <span>Max. pobyt <b>{d.maxstay_hours} h</b></span>}
         </div>
-        {limits.some(([, v]) => v != null) ? (
-          <div className="limits">
-            {limits.filter(([, v]) => v != null).map(([label, val, unit]) => (
-              <div key={label} className="limit">
-                <small>{label}</small>
-                <b>{`${String(val).replace(".", ",")} ${unit}`}</b>
-              </div>
-            ))}
+        {limits.some(([, v]) => v != null) && (
+          <div className="veh-box limits-box">
+            <div className="veh-box-head">
+              <span className="veh-box-ic"><Truck size={16} /></span>
+              <span className="veh-box-txt">
+                <small>Rozměrové limity místa</small>
+                <b>{limits.filter(([, v]) => v != null).length === 1 ? "Uvedený limit" : "Uvedené limity"}</b>
+              </span>
+            </div>
+            <div className="limits">
+              {limits.filter(([, v]) => v != null).map(([label, val, unit]) => {
+                const f = LIMIT_FIELD[label];
+                const vs = d.info?.vehicle?.[f];
+                const ok = vs?.src != null && VERIFIED.has(vs.src);
+                return (
+                  <div key={label} className={`limit${ok ? " verified" : ""}`}>
+                    <small>{label}</small>
+                    <b>{`${String(val).replace(".", ",")} ${unit}`}</b>
+                    <span className="limit-src">{ok ? <><Check size={11} /> {vs?.src_label}</> : (vs?.src_label ?? src(f) ?? "neověřeno")}</span>
+                  </div>
+                );
+              })}
+            </div>
+            {limits.some(([, v]) => v == null) && (
+              <details className="limits-more">
+                <summary>Další limity nejsou uvedené</summary>
+                <p className="muted small">
+                  Neuvedeno: {limits.filter(([, v]) => v == null).map(([l]) => l.toLowerCase()).join(", ")}. Kempy rozměrové limity skoro nikdy
+                  nezveřejňují. Skutečné omezení bývá na příjezdu (podjezd, most, úzká ulice).
+                </p>
+              </details>
+            )}
           </div>
-        ) : null}
+        )}
         {d.info?.vehicle?.aerial_observation?.text && (
           <details className={`veh-box aerial-est${aerialTone ? " " + aerialTone : ""}`}>
             <summary>
@@ -258,12 +284,11 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
           <p className="small limits-typical">
             Místo přijímá obytná auta nebo karavany, rozměrové limity ale neuvádí. S vozem nad 8 m nebo nad 3,5 t se předem informujte.
           </p>
-        ) : limits.some(([, v]) => v == null) && (
+        ) : limits.every(([, v]) => v == null) && !aerialLen && (
           <details className="limits-more">
-            <summary>{limits.every(([, v]) => v == null) ? "Rozměrové limity místa nejsou uvedené" : "Další limity nejsou uvedené"}</summary>
+            <summary>Rozměrové limity místa nejsou uvedené</summary>
             <p className="muted small">
-              Neuvedeno: {limits.filter(([, v]) => v == null).map(([l]) => l.toLowerCase()).join(", ")}. Kempy rozměrové limity skoro nikdy
-              nezveřejňují. Skutečné omezení bývá na příjezdu (podjezd, most, úzká ulice).
+              Kempy rozměrové limity skoro nikdy nezveřejňují. Skutečné omezení bývá na příjezdu (podjezd, most, úzká ulice).
             </p>
           </details>
         )}
