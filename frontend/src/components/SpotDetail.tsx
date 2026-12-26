@@ -248,6 +248,23 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
             )}
           </details>
         )}
+        {limits.every(([, v]) => v == null) && (d.allows_motorhome === "yes" || d.allows_caravan === "yes") && (
+          <details className="veh-box limits-box">
+            <summary>
+              <span className="veh-box-ic"><Truck size={16} /></span>
+              <span className="veh-box-txt">
+                <small>Rozměrové limity místa</small>
+                <b>Místo je neuvádí</b>
+                <small className="veh-box-fit">S vozem nad 8 m nebo nad 3,5 t se předem informujte</small>
+              </span>
+              <ChevronDown size={18} className="veh-box-chev" />
+            </summary>
+            <p className="muted small limits-none">
+              Místo přijímá obytná auta nebo karavany, ale délku, výšku, šířku ani hmotnost neuvádí. Kempy limity skoro nikdy
+              nezveřejňují. Skutečné omezení bývá spíš na příjezdu (podjezd, most, úzká ulice).
+            </p>
+          </details>
+        )}
         {d.info?.vehicle?.aerial_observation?.text && (
           <details className={`veh-box aerial-est${aerialTone ? " " + aerialTone : ""}`}>
             <summary>
@@ -277,19 +294,6 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
               <li key={c.text} className={c.tone}>{c.text}</li>
             ))}
           </ul>
-        )}
-        {limits.every(([, v]) => v == null) && ["campsite", "caravan_site", "aire"].includes(d.spot_kind)
-          && (d.allows_motorhome === "yes" || d.allows_caravan === "yes") ? (
-          <p className="small limits-typical">
-            Místo přijímá obytná auta nebo karavany, rozměrové limity ale neuvádí. S vozem nad 8 m nebo nad 3,5 t se předem informujte.
-          </p>
-        ) : limits.every(([, v]) => v == null) && !aerialLen && (
-          <details className="limits-more">
-            <summary>Rozměrové limity místa nejsou uvedené</summary>
-            <p className="muted small">
-              Kempy rozměrové limity skoro nikdy nezveřejňují. Skutečné omezení bývá na příjezdu (podjezd, most, úzká ulice).
-            </p>
-          </details>
         )}
         {roads.length > 0 && (
           <details className="veh-box road-limits">
