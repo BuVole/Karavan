@@ -849,3 +849,11 @@ textarea { resize: vertical; }
 .rl-map { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; font-weight: 600; color: var(--brand); padding: 4px 8px; border-radius: 999px; background: var(--surface); }
 .road-limits > p { margin: 0; padding: 4px 12px 10px 52px; }
 .big-ok.est { background: var(--warn-soft); color: var(--warn); }
+.veh-box.good { background: var(--ok-soft); }
+.veh-box.good .veh-box-ic { color: var(--ok); }
+.veh-box.unk { background: var(--warn-soft); }
+.veh-box.unk .veh-box-ic { color: var(--warn); }
+.veh-box-txt .veh-box-fit { color: var(--ink-2); font-weight: 600; margin-top: 2px; }
+.veh-box.good .veh-box-fit { color: var(--ok); }
+.veh-box.unk .veh-box-fit { color: var(--warn); }
+.aerial-est { margin-top: 0; margin-bottom: 4px; }

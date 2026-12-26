@@ -9,7 +9,7 @@ import { SvcIcon } from "../icons";
 import { InfoSection, NearbySection, OwnPhotosSection, PhotosSection } from "./DetailExtras";
 import { planB, spotDetail } from "../api";
 const ROAD_LABEL = { height: "Výška", weight: "Hmotnost", width: "Šířka", length: "Délka" } as const;
-import { FEE, KIND, LEGALITY, SERVICE_COLS, SOURCE, SVC_LABEL, difference, freshnessHint, km, vehicleCheck, verifiedText, spotTitle } from "../labels";
+import { FEE, KIND, LEGALITY, SERVICE_COLS, SOURCE, SVC_LABEL, difference, freshnessHint, km, needLength, vehicleCheck, verifiedText, spotTitle } from "../labels";
 import type { Alternative, Filters, SpotDetail as Detail, SpotListItem } from "../types";
 import type { ActionKind } from "./ActionSheets";
 import LegalityBadge from "./LegalityBadge";
@@ -39,6 +39,8 @@ interface Props {
   onTrip?: () => void;
   onVehicle?: () => void;
 }
+
+const fmtM = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
 
 export default function SpotDetail({ id, filters, offline, reloadKey, onClose, onPick, onAction, isFav, onFav, inTrip = null, onTrip, onVehicle }: Props) {
   const [copied, setCopied] = useState(false);
@@ -76,6 +78,10 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
   const src = (f: string) => (d.field_sources[f] ? SOURCE[d.field_sources[f]!] : null);
   const full = d.occupancy_24h.find((o) => o.state === "full");
   const checks = vehicleCheck(d, filters.vehicle);
+  const aerialLen = d.max_length_m == null && d.info?.vehicle?.aerial_fit_length_m?.num != null ? Number(d.info.vehicle.aerial_fit_length_m.num) : null;
+  const needLen = filters.vehicle ? needLength(filters.vehicle) ?? null : null;
+  const aerialTone = aerialLen != null && needLen != null ? (needLen <= aerialLen ? "good" : "unk") : null;
+  const who = filters.vehicle?.type === "car_trailer" ? "Vaše souprava" : "Váš vůz";
   const roads = d.info?.road_limits ?? [];
 
   return (
@@ -201,6 +207,7 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
         <div className="allow-row">
           <span>
             Obytný vůz <b>{SVC_LABEL[d.allows_motorhome]}</b>
+            {d.allows_motorhome === "yes" && d.max_length_m == null && aerialLen != null && <span className="muted"> (do {fmtM(aerialLen)} m, odhad)</span>}
             {d.field_sources.allows_motorhome === "derived" && <small className="muted"> (odvozeno: místo pro karavany)</small>}
           </span>
           <span>Karavan za autem <b>{SVC_LABEL[d.allows_caravan]}</b></span>
@@ -216,6 +223,29 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
             ))}
           </div>
         ) : null}
+        {d.info?.vehicle?.aerial_observation?.text && (
+          <details className={`veh-box aerial-est${aerialTone ? " " + aerialTone : ""}`}>
+            <summary>
+              <span className="veh-box-ic"><Ruler size={16} /></span>
+              <span className="veh-box-txt">
+                <small>Orientační odhad z leteckého snímku</small>
+                {aerialLen != null ? <b>Vůz do {fmtM(aerialLen)} m</b> : <b>Podrobnosti</b>}
+                {aerialTone && needLen != null && aerialLen != null && (
+                  <small className="veh-box-fit">
+                    {aerialTone === "good"
+                      ? `${who} (${fmtM(needLen)} m) se podle odhadu vejde`
+                      : `${who} (${fmtM(needLen)} m) je delší než odhad, ověřte předem`}
+                  </small>
+                )}
+              </span>
+              <ChevronDown size={18} className="veh-box-chev" />
+            </summary>
+            <div className="veh-box-body">
+              <p>{((t) => t.charAt(0).toUpperCase() + t.slice(1))(d.info.vehicle.aerial_observation.text.replace(/^Orientační odhad z ortofota ČÚZK:\s*/, ""))}</p>
+              <small className="muted">Místo délku neuvádí. Měřeno na ortofotu ČÚZK s rozlišením 19 cm na pixel, odhad je poměrně přesný (±1 m). Nepotvrzuje ale povolení vjezdu, nosnost ani přespání.</small>
+            </div>
+          </details>
+        )}
         {checks.length > 0 && (
           <ul className="vehcheck">
             {checks.map((c) => (
@@ -235,24 +265,6 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
               Neuvedeno: {limits.filter(([, v]) => v == null).map(([l]) => l.toLowerCase()).join(", ")}. Kempy rozměrové limity skoro nikdy
               nezveřejňují. Skutečné omezení bývá na příjezdu (podjezd, most, úzká ulice).
             </p>
-          </details>
-        )}
-        {d.info?.vehicle?.aerial_observation?.text && (
-          <details className="veh-box aerial-est">
-            <summary>
-              <span className="veh-box-ic"><Ruler size={16} /></span>
-              <span className="veh-box-txt">
-                <small>Orientační odhad z leteckého snímku</small>
-                {d.info.vehicle.aerial_fit_length_m?.num != null
-                  ? <b>Vůz do {String(d.info.vehicle.aerial_fit_length_m.num).replace(".0", "").replace(".", ",")} m</b>
-                  : <b>Podrobnosti</b>}
-              </span>
-              <ChevronDown size={18} className="veh-box-chev" />
-            </summary>
-            <div className="veh-box-body">
-              <p>{((t) => t.charAt(0).toUpperCase() + t.slice(1))(d.info.vehicle.aerial_observation.text.replace(/^Orientační odhad z ortofota ČÚZK:\s*/, ""))}</p>
-              <small className="muted">Měřeno na ortofotu ČÚZK s rozlišením 19 cm na pixel, odhad je poměrně přesný (±1 m). Nepotvrzuje ale povolení vjezdu, nosnost ani přespání.</small>
-            </div>
           </details>
         )}
         {roads.length > 0 && (
