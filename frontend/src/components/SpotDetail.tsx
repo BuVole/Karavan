@@ -149,6 +149,8 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
         </div>
       )}
 
+      {!d.info?.photos?.length && !offline && <AerialView lat={d.lat} lon={d.lon} />}
+
       <div className="nav-actions">
         <a className="btn primary big" href={`https://mapy.com/fnc/v1/route?end=${d.lon},${d.lat}&routeType=car_fast`} target="_blank" rel="noopener">
           <Navigation size={18} /> Navigovat
@@ -194,14 +196,16 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
           <span>Karavan za autem <b>{SVC_LABEL[d.allows_caravan]}</b></span>
           {d.maxstay_hours && <span>Max. pobyt <b>{d.maxstay_hours} h</b></span>}
         </div>
-        <div className="limits">
-          {limits.map(([label, val, unit]) => (
-            <div key={label} className={`limit ${val == null ? "unk" : ""}`}>
-              <small>{label}</small>
-              <b>{val != null ? `${String(val).replace(".", ",")} ${unit}` : "?"}</b>
-            </div>
-          ))}
-        </div>
+        {limits.some(([, v]) => v != null) ? (
+          <div className="limits">
+            {limits.filter(([, v]) => v != null).map(([label, val, unit]) => (
+              <div key={label} className="limit">
+                <small>{label}</small>
+                <b>{`${String(val).replace(".", ",")} ${unit}`}</b>
+              </div>
+            ))}
+          </div>
+        ) : null}
         {checks.length > 0 && (
           <ul className="vehcheck">
             {checks.map((c) => (
@@ -209,10 +213,14 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
             ))}
           </ul>
         )}
-        {limits.every(([, v]) => v == null) && (
-          <p className="muted small">
-            Kempy rozměrové limity skoro nikdy nezveřejňují. Skutečné omezení bývá na příjezdu (podjezd, most, úzká ulice).
-          </p>
+        {limits.some(([, v]) => v == null) && (
+          <details className="limits-more">
+            <summary>{limits.every(([, v]) => v == null) ? "Rozměrové limity místa nejsou uvedené" : "Další limity nejsou uvedené"}</summary>
+            <p className="muted small">
+              Neuvedeno: {limits.filter(([, v]) => v == null).map(([l]) => l.toLowerCase()).join(", ")}. Kempy rozměrové limity skoro nikdy
+              nezveřejňují. Skutečné omezení bývá na příjezdu (podjezd, most, úzká ulice).
+            </p>
+          </details>
         )}
         {roads.length > 0 && (
           <div className="road-limits">
@@ -258,7 +266,7 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
 
       <InfoSection info={d.info} />
       <NearbySection items={d.nearby} />
-      {d.info?.photos?.length ? <OwnPhotosSection photos={d.info.photos} /> : !offline && <AerialView lat={d.lat} lon={d.lon} />}
+      {d.info?.photos?.length ? <OwnPhotosSection photos={d.info.photos} /> : null}
       <PhotosSection lat={d.lat} lon={d.lon} />
 
       <section>

@@ -819,3 +819,7 @@ textarea { resize: vertical; }
 
 .tip-note.mention { background: rgba(242, 196, 107, 0.2); border-color: rgba(176, 125, 24, 0.35); }
 .kind-dot[data-kind="user_mention"], .li-kind[data-kind="user_mention"] { background: #e0a93c; }
+
+.limits-more { margin-top: 8px; font-size: 0.86rem; }
+.limits-more summary { cursor: pointer; color: var(--ink-2); }
+.limits-more p { margin: 6px 0 0; }
