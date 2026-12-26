@@ -1,6 +1,7 @@
 import { shareLink } from "../api";
 import { spotPath } from "../slug";
 import { spotSummary } from "../summary";
+import AerialView from "./AerialView";
 import { localDetail } from "../offline";
 import { ArrowLeft, Heart, Share2, CalendarCheck, ChevronRight, Sparkles, Camera, Caravan, ExternalLink, Flag, LifeBuoy, Navigation, Star, TriangleAlert, Users } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -251,7 +252,7 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
 
       <InfoSection info={d.info} />
       <NearbySection items={d.nearby} />
-      <OwnPhotosSection photos={d.info?.photos} />
+      {d.info?.photos?.length ? <OwnPhotosSection photos={d.info.photos} /> : !offline && <AerialView lat={d.lat} lon={d.lon} />}
       <PhotosSection lat={d.lat} lon={d.lon} />
 
       <section>

@@ -200,3 +200,7 @@ První běh: 967 parkovišť archivováno, 19 duplicit sloučeno, zůstává 1 3
 - U existujících míst jsme doplnili jen chybějící údaje do `app.spot_overlay`.
 - Poznámky jsou v `app.spot_notes` a detail je zobrazuje. `spot_info` je teď obal nad `spot_info_base`.
 - Facebooková tabulka (512 názvů) byla dohledána přes Nominatim. Co OSM zná, ve Stání už je. Zbytek nemá dohledatelnou polohu.
+
+## 52. Letecký pohled z ortofota ČÚZK (26. 12. 2026)
+- Pokud k místu nikdo nepřidal fotky, ukazuje detail výřez z ortofota ČÚZK (dlaždice ORTOFOTO_WM, zoom 18) se špendlíkem. Ortofoto je od 1. 7. 2023 otevřená data pod CC BY 4.0, uvádíme „© ČÚZK, CC BY 4.0“.
+- Snímky z Mapy.cz ani Google nepoužíváme, jejich podmínky to nedovolují.
