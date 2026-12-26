@@ -212,7 +212,12 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
             ))}
           </ul>
         )}
-        {limits.some(([, v]) => v == null) && (
+        {limits.every(([, v]) => v == null) && ["campsite", "caravan_site", "aire"].includes(d.spot_kind)
+          && (d.allows_motorhome === "yes" || d.allows_caravan === "yes") ? (
+          <p className="small limits-typical">
+            Běžné rozměry obytných aut a karavanů jsou povolené. Velká auta nad 3,5 t: <b>nezjištěno</b>.
+          </p>
+        ) : limits.some(([, v]) => v == null) && (
           <details className="limits-more">
             <summary>{limits.every(([, v]) => v == null) ? "Rozměrové limity místa nejsou uvedené" : "Další limity nejsou uvedené"}</summary>
             <p className="muted small">
