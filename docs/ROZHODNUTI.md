@@ -223,3 +223,9 @@ První běh: 967 parkovišť archivováno, 19 duplicit sloučeno, zůstává 1 3
 - Důvěryhodnost zdrojů je v `app.vehicle_trust`: admin 95, provozovatel 90, návštěvníci 75, web provozovatele 70, OSM 55, podklady Stání 50, automatické dohledání 45, letecký snímek 25. Platí vždy schválený údaj s nejvyšší důvěryhodností (`app.vehicle_best`). Do základních limitů se propíše jen ten, takže horší zdroj lepší nepřepíše.
 - Rozpory nad 10 % hlídá `app.vehicle_conflicts`.
 - Před změnou jsou zálohy ve schématu `backup` (`*_20261226`).
+
+## 57. Procházení webů kempů (26. 12. 2026)
+- `app.crawl_spot` stáhne úvodní stránku a až 6 podstránek ze stejné domény, které podle adresy nebo textu vypadají užitečně (ceník, karavany, provozní řád, FAQ, služby). Respektuje robots.txt. Stažené stránky si 30 dní pamatuje v `app.web_pages`, takže se znovu nestahují.
+- `app.extract_vehicle_facts` hledá v textu CZ/DE/EN/PL/NL výrazy pro max. délku, výšku, hmotnost, parcelu, nad 3,5 t, XXL a velká auta. Výsledky ukládá jako čekající údaje se zdrojovou URL a krátkým úryvkem. „Po domluvě“ jde do pole big_by_arrangement.
+- Z plochy parcely se délka vozidla neodvozuje.
+- PDF zatím nečteme (binární obsah). Je to další krok.
