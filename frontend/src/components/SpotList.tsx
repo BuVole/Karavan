@@ -48,7 +48,7 @@ export default function SpotList({
         {sorted.map((s) => (
           <button key={s.id} data-id={s.id} className={`list-item ${hoveredId === s.id ? "hover" : ""}`}
             onClick={() => onOpen(s)} onMouseEnter={() => onHover?.(s.id)} onFocus={() => onHover?.(s.id)}>
-            <span className="li-kind" data-l={s.legality_display}><KindIcon k={s.spot_kind} size={18} /></span>
+            <span className="li-kind" data-l={s.legality_display} data-kind={s.spot_kind}><KindIcon k={s.spot_kind} size={18} /></span>
             <span className="li-main">
               <span className="card-kicker">
                 {KIND[s.spot_kind]}

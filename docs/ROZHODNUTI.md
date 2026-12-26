@@ -187,3 +187,9 @@ První běh: 967 parkovišť archivováno, 19 duplicit sloučeno, zůstává 1 3
 - ČSÚ dává bod podle adresy provozovatele, OSM areál kempu. Bývají od sebe až 3 km, takže dřívější limit 250 m je nesloučil.
 - Nové pravidlo: stejný normalizovaný název do 3 km se sloučí. Obecné názvy (skautské tábořiště, Sektor…) se neslučují. Při vzdálenosti nad 250 m vyhrává záznam s OSM, protože má přesnější polohu.
 - Dvojice s odlišně napsaným názvem slučujeme po ruční kontrole (`app.merge_by_id8`).
+
+## 50. Tipy od karavanistů a počty u filtrů (26. 12. 2026)
+- Nový druh místa `user_tip`: neověřené místo, kde někdo přespal bez problémů. Na mapě má fialovou barvu a ikonu podání rukou. V detailu je upozornění, že přespání je na vlastní odpovědnost. Nemá stránku pro vyhledávače.
+- Uživatel ho přidává přes „Navrhnout místo“ volbou „Tip: přespal/a jsem tu bez problémů“. Před zveřejněním ho schvaluje administrátor.
+- Hromadně tipy ze sociálních sítí nepřebíráme. Tabulky od uživatele neměly polohu a obsahovaly cizí příspěvky.
+- Filtry služeb ukazují počet míst s danou službou v aktuálním výřezu mapy.

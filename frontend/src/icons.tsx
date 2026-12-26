@@ -3,6 +3,7 @@ import {
   Caravan,
   Droplet,
   House,
+  HeartHandshake,
   MapPin,
   SquareParking,
   Tent,
@@ -38,6 +39,7 @@ export const KIND_ICON: Record<string, LucideIcon> = {
   private_host: House,
   dump_station: Bath,
   service_only: Droplet,
+  user_tip: HeartHandshake,
   other: MapPin,
 };
 

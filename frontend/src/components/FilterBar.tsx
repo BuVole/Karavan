@@ -13,9 +13,11 @@ interface Props {
   filters: Filters;
   onChange: (f: Filters) => void;
   onVehicle: () => void;
+  /** kolik míst v aktuálním výřezu mapy danou službu má */
+  counts?: Partial<Record<ServiceKey, number>>;
 }
 
-export default function FilterBar({ filters, onChange, onVehicle }: Props) {
+export default function FilterBar({ filters, onChange, onVehicle, counts }: Props) {
   const toggle = (k: ServiceKey) =>
     onChange({
       ...filters,
@@ -42,6 +44,7 @@ export default function FilterBar({ filters, onChange, onVehicle }: Props) {
             onClick={() => toggle(s.key)}
           >
             <SvcIcon k={s.key} size={15} /> {s.label}
+            {counts && counts[s.key] != null && <span className="chip-count">{counts[s.key]}</span>}
           </button>
         ))}
         {EXTRAS.map(([k, label, Icon, title]) => (

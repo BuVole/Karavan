@@ -80,7 +80,8 @@ async function main() {
     method: "POST", headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" }, body: "{}",
   });
   if (!r.ok) throw new Error(`api_offline_pack: HTTP ${r.status}`);
-  const items: Item[] = (await r.json()).items;
+  // tipy od karavanistů jsou neověřená místa, do vyhledávačů je nedáváme
+  const items: Item[] = ((await r.json()).items as Item[]).filter((s) => s.spot_kind !== "user_tip");
   const today = new Date().toISOString().slice(0, 10);
   const urls: string[] = [SITE, SITE + "mista/"];
   for (const s of items) {

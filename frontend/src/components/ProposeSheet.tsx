@@ -9,6 +9,7 @@ const KINDS: [string, string][] = [
   ["private_host", "Soukromý hostitel (zahrada, farma)"],
   ["dump_station", "Výlevka"],
   ["service_only", "Voda / servis"],
+  ["user_tip", "Tip: přespal/a jsem tu bez problémů"],
 ];
 const SVCS: [string, string][] = [
   ["water", "Voda"],

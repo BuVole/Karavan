@@ -13,7 +13,7 @@ export default function SpotCard({ spot, hasVehicle, onOpen, onClose }: { spot: 
       </button>
       <button className="card-body" onClick={onOpen}>
         <div className="card-kicker with-icon">
-          <span className="kind-dot sm" data-l={spot.legality_display}><KindIcon k={spot.spot_kind} size={12} /></span>
+          <span className="kind-dot sm" data-l={spot.legality_display} data-kind={spot.spot_kind}><KindIcon k={spot.spot_kind} size={12} /></span>
           {KIND[spot.spot_kind]}
           {spot.fee !== "unknown" && <> · {FEE[spot.fee]}</>}
           {spot.is_demo && <span className="demo">DEMO</span>}

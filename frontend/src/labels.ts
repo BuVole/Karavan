@@ -41,6 +41,7 @@ export const KIND: Record<string, string> = {
   private_host: "Soukromý hostitel",
   dump_station: "Výlevka",
   service_only: "Voda",
+  user_tip: "Tip od karavanistů",
   other: "Jiné",
 };
 

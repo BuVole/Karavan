@@ -110,6 +110,12 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
           </button>
         )}
         <LegalityBadge legality={d.legality_display} verifiedAt={d.legality_verified_at} />
+        {d.spot_kind === "user_tip" && (
+          <div className="tip-note">
+            <b>Tip od karavanistů.</b> Někdo tu přespal bez problémů, ale místo jsme neověřili. Nejde o kemp ani oficiální stání:
+            přespání je na vlastní odpovědnost, dodržujte místní značení a chovejte se ohleduplně.
+          </div>
+        )}
         {(() => {
           const sum = spotSummary(d);
           return sum.length > 1 || d.info?.description ? (
