@@ -253,7 +253,7 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
       <section>
         <h3>Služby</h3>
         {SERVICE_COLS.every(([k]) => d[k] === "unknown") ? (
-          <p className="muted small">Služby zatím neznáme. Pokud jste tu byli, doplňte je přes „Byl/a jsem tu“.</p>
+          <p className="muted small">Služby zatím neznáme.</p>
         ) : (
         <ul className="svc-grid">
           {SERVICE_COLS.map(([k, label]) => (
