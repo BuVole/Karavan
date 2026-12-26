@@ -193,3 +193,10 @@ První běh: 967 parkovišť archivováno, 19 duplicit sloučeno, zůstává 1 3
 - Uživatel ho přidává přes „Navrhnout místo“ volbou „Tip: přespal/a jsem tu bez problémů“. Před zveřejněním ho schvaluje administrátor.
 - Hromadně tipy ze sociálních sítí nepřebíráme. Tabulky od uživatele neměly polohu a obsahovaly cizí příspěvky.
 - Filtry služeb ukazují počet míst s danou službou v aktuálním výřezu mapy.
+
+## 51. Import tabulky „Karavany a kempy Česko“ a poznámky k místům (26. 12. 2026)
+- Tabulku dodal provozovatel aplikace (1 349 řádků s polohou). Nahraná je do `app.import_rows`, dávka `tabulka-2026-12-26`.
+- Nová místa (dál než 150 m od existujících): 108 kempů a stání a 102 tipů karavanistů (list Parkování, jen „Popsaná noc“ a „Noční stání“). Řádky s podkladem „Katalog AKK“ nejsou zahrnuté, čekáme na souhlas AKK ČR.
+- U existujících míst jsme doplnili jen chybějící údaje do `app.spot_overlay`.
+- Poznámky jsou v `app.spot_notes` a detail je zobrazuje. `spot_info` je teď obal nad `spot_info_base`.
+- Facebooková tabulka (512 názvů) byla dohledána přes Nominatim. Co OSM zná, ve Stání už je. Zbytek nemá dohledatelnou polohu.
