@@ -198,7 +198,7 @@ export default function MapView({ spots, selectedId, flyTo, me, onBounds, onSele
       attributionControl: false,
     });
     map.current = m;
-    if (import.meta.env.DEV) (window as unknown as { __map: MLMap }).__map = m; // ladění v konzoli
+    (window as unknown as { __map: MLMap }).__map = m; // ladění v konzoli
     m.addControl(new AttributionControl({ compact: false }), "bottom-left");
     m.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
     m.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
