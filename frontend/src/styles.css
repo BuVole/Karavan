@@ -244,7 +244,7 @@ svg { flex: none; }
   font-size: 0.78rem; font-weight: 650; background: var(--surface-2); color: var(--ink-2);
   border: 1px solid var(--line); white-space: nowrap; max-width: 100%;
 }
-.badge-dot { width: 10px; height: 10px; border-radius: 50%; border: 2.5px solid; flex: none; }
+.badge-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 2.5px solid; flex: none; }
 .badge.legality-overnight_allowed { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
 .badge.legality-forbidden { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
 .badge.legality-day_only { background: rgba(58, 120, 194, 0.12); color: #3a78c2; border-color: transparent; }
@@ -795,8 +795,8 @@ textarea { resize: vertical; }
 .summary-desc { font-style: italic; }
 .legend-ver { margin-top: 6px; }
 .op-verified { display: inline-block; margin: 0 0 6px; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, #2f8f5b 15%, transparent); color: #2f8f5b; font-weight: 600; font-size: .85rem; }
-.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); font-size: .75rem; color: var(--muted); }
-.badge.ok { background: color-mix(in srgb, #2f8f5b 15%, transparent); color: #2f8f5b; font-weight: 600; }
+.admin-item .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); font-size: .75rem; color: var(--muted); }
+.admin-item .badge.ok { background: color-mix(in srgb, #2f8f5b 15%, transparent); color: #2f8f5b; font-weight: 600; }
 .heart.share:hover { color: var(--brand, #2f6b4f); }
 .copied { position: absolute; right: 16px; margin-top: 46px; background: var(--ink); color: var(--surface); font-size: .8rem; padding: 4px 10px; border-radius: 8px; }
 
