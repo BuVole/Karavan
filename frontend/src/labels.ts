@@ -107,8 +107,14 @@ export function vehicleCheck(d: SpotDetail, v: Vehicle | null): { text: string; 
     const r = road.find((x) => x.kind === roadOf[label]);
     if (r && val > Number(r.value))
       out.push({ text: `${label}: na silnici ${r.distance_m} m od místa je omezení ${cs(Number(r.value))} ${unit}, ${who} má ${cs(val)} ${unit}. Ověřte příjezd.`, tone: "bad" });
-    if (lim == null) continue;
-    else if (val > lim)
+    if (lim == null) {
+      const est = label === "Délka" ? d.info?.vehicle?.aerial_fit_length_m?.num : null;
+      if (est != null)
+        out.push(val <= Number(est)
+          ? { text: `Délka: místo délku neuvádí, podle odhadu z leteckého snímku se vejde vůz do ${cs(Number(est))} m, ${who} má ${cs(val)} m. Jde o odhad.`, tone: "good" }
+          : { text: `Délka: místo délku neuvádí, podle odhadu z leteckého snímku se vejde vůz jen do ${cs(Number(est))} m, ${who} má ${cs(val)} m. Ověřte předem.`, tone: "unk" });
+      continue;
+    } else if (val > lim)
       out.push({ text: `${label}: ${who} ${cs(val)} ${unit}, limit ${cs(lim)} ${unit}, pravděpodobně se nevejde.`, tone: "bad" });
     else out.push({ text: `${label}: ${who} ${cs(val)} ${unit}, limit ${cs(lim)} ${unit}, vejde se.`, tone: "good" });
   }

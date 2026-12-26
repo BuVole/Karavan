@@ -6,6 +6,9 @@ import type { SpotListItem } from "../types";
 import LegalityBadge from "./LegalityBadge";
 import ServiceIcons from "./ServiceIcons";
 
+/** 2 jistě se vejde, 3 vejde se podle leteckého odhadu, 1 neznámo, 0 nevejde se. */
+const fitRank = (f: number) => (f === 3 ? 1.5 : f);
+
 export default function SpotList({
   spots,
   sort,
@@ -33,7 +36,7 @@ export default function SpotList({
     along ? (a.along_km ?? 0) - (b.along_km ?? 0)
     : sort === "freshness"
       ? b.freshness_score - a.freshness_score
-      : (a.distance_m ?? Infinity) - (b.distance_m ?? Infinity) || b.vehicle_fit - a.vehicle_fit,
+      : (a.distance_m ?? Infinity) - (b.distance_m ?? Infinity) || fitRank(b.vehicle_fit) - fitRank(a.vehicle_fit),
   );
   return (
     <div className="list" ref={box} onMouseEnter={() => (inList.current = true)} onMouseLeave={() => { inList.current = false; onHover?.(null); }}>

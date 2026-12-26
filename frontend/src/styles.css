@@ -284,6 +284,7 @@ svg { flex: none; }
 .flag { display: inline-flex; align-items: center; gap: 4px; font-size: 0.76rem; font-weight: 650; padding: 3px 8px; border-radius: 999px; }
 .flag.bad { background: var(--bad-soft); color: var(--bad); }
 .flag.warn { background: var(--warn-soft); color: var(--warn); }
+.flag.est { background: var(--brand-soft); color: var(--brand); }
 .x {
   display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px;
   background: var(--surface-2); border: 0; color: var(--muted);

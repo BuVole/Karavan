@@ -27,10 +27,11 @@ export default function SpotCard({ spot, hasVehicle, onOpen, onClose }: { spot: 
           <ServiceIcons spot={spot} max={4} />
           <span className="card-more">Detail <ChevronRight size={16} /></span>
         </div>
-        {(spot.full_reports > 0 || (hasVehicle && spot.vehicle_fit === 1)) && (
+        {(spot.full_reports > 0 || (hasVehicle && (spot.vehicle_fit === 1 || spot.vehicle_fit === 3))) && (
           <div className="card-flags">
             {spot.full_reports > 0 && <span className="flag bad"><TriangleAlert size={13} /> dnes hlášeno plno</span>}
             {hasVehicle && spot.vehicle_fit === 1 && <span className="flag warn">limit vozidla neznámý</span>}
+            {hasVehicle && spot.vehicle_fit === 3 && <span className="flag est" title="Délku místo neuvádí, odhad z leteckého snímku">vejde se odhadem</span>}
           </div>
         )}
       </button>

@@ -26,7 +26,7 @@ export interface SpotListItem {
   full_reports: number;
   distance_m: number | null;
   along_km?: number;
-  vehicle_fit: 0 | 1 | 2;
+  vehicle_fit: 0 | 1 | 2 | 3; // 3 = vejde se podle odhadu z leteckého snímku
 }
 
 export interface SpotDetail extends SpotListItem {
