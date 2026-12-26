@@ -188,7 +188,8 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
 
       <section>
         <h3 className="h-row"><span><Caravan size={18} /> Vozidlo</span>
-          {((d.max_length_m ?? 0) >= 10 || (d.max_weight_t ?? 0) > 3.5 || (d.max_height_m ?? 0) >= 3.8) && (
+          {/* štítek jen když místo uvádí aspoň délku a k ní hmotnost nebo výšku, ne podle jediného rozměru */}
+          {(d.max_length_m ?? 0) >= 9 && ((d.max_weight_t ?? 0) > 3.5 || (d.max_height_m ?? 0) >= 3.6) && (
             <span className="big-ok" title="Místo uvádí rozměry i pro velká auta"><Truck size={14} /> Pro velká auta</span>
           )}
         </h3>
@@ -220,7 +221,7 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
         {limits.every(([, v]) => v == null) && ["campsite", "caravan_site", "aire"].includes(d.spot_kind)
           && (d.allows_motorhome === "yes" || d.allows_caravan === "yes") ? (
           <p className="small limits-typical">
-            Obytná auta a karavany v běžných rozměrech (do 3,5 t) se sem vejdou.
+            Místo přijímá obytná auta nebo karavany, rozměrové limity ale neuvádí. S vozem nad 8 m nebo nad 3,5 t se předem informujte.
           </p>
         ) : limits.some(([, v]) => v == null) && (
           <details className="limits-more">
