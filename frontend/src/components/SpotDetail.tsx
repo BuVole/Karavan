@@ -192,6 +192,11 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
           {(d.max_length_m ?? 0) >= 9 && ((d.max_weight_t ?? 0) > 3.5 || (d.max_height_m ?? 0) >= 3.6) && (
             <span className="big-ok" title="Místo uvádí rozměry i pro velká auta"><Truck size={14} /> Pro velká auta</span>
           )}
+          {/* oranžový štítek: místo rozměry neuvádí, ale letecký odhad je aspoň 10 m */}
+          {!((d.max_length_m ?? 0) >= 9 && ((d.max_weight_t ?? 0) > 3.5 || (d.max_height_m ?? 0) >= 3.6))
+            && d.max_length_m == null && Number(d.info?.vehicle?.aerial_fit_length_m?.num ?? 0) >= 10 && (
+            <span className="big-ok est" title="Odhad z leteckého snímku, kemp to nepotvrdil"><Truck size={14} /> Velká auta (odhad)</span>
+          )}
         </h3>
         <div className="allow-row">
           <span>

@@ -848,3 +848,4 @@ textarea { resize: vertical; }
 .rl-txt { flex: 1; display: flex; flex-direction: column; line-height: 1.3; }
 .rl-map { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; font-weight: 600; color: var(--brand); padding: 4px 8px; border-radius: 999px; background: var(--surface); }
 .road-limits > p { margin: 0; padding: 4px 12px 10px 52px; }
+.big-ok.est { background: var(--warn-soft); color: var(--warn); }
