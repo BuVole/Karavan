@@ -59,9 +59,10 @@ export interface SpotInfo {
   swimming_pool?: string; playground?: string; bbq?: string; restaurant?: string;
   csu_category?: string; csu_pitches?: string; csu_beds?: string; csu_season?: string;
   road_limits?: RoadLimit[];
-  photos?: { path: string; category: string }[];
+  photos?: { path: string; category: string; by?: "operator" | "user" }[];
   year_round?: "yes" | "no";
   municipality?: string;
+  municipality_info?: { name: string; kind: string; parent: string | null } | null;
 }
 
 export interface RoadLimit {

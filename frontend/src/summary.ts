@@ -29,7 +29,10 @@ export function spotSummary(d: SpotDetail): string[] {
 
   // 1) co to je a kde
   let s = KIND_SENT[d.spot_kind] ?? "Místo";
-  if (info.municipality) s += ` u obce ${info.municipality}`;
+  const mi = info.municipality_info;
+  if (mi?.kind === "suburb" && mi.parent && mi.parent !== mi.name) s += ` v části ${mi.name}, ${mi.parent}`;
+  else if (mi?.kind === "city" || mi?.kind === "town") s += ` ve městě ${mi.name}`;
+  else if (info.municipality) s += ` u obce ${info.municipality}`;
   if (d.parent_name && d.spot_kind !== "campsite") s += `, v areálu ${d.parent_name}`;
   if (info.stars) s += ` (${info.stars}★)`;
   out.push(s + ".");

@@ -6,7 +6,7 @@ import {
 import { useSession } from "../session";
 import { KIND } from "../labels";
 import LoginSheet from "./LoginSheet";
-import { AiLegalityList, AiRunsPanel, SpotsTab, StatsTab, UsersTab, UserPhotosList } from "./AdminTabs";
+import { AiLegalityList, AiRunsPanel, PhotoKeysSection, SpotsTab, StatsTab, UsersTab, UserPhotosList } from "./AdminTabs";
 
 const TABS: [string, string][] = [["stats", "Přehled"], ["queue", "Ke schválení"], ["spots", "Místa"], ["ai", "ChatGPT"], ["users", "Uživatelé"]];
 
@@ -165,6 +165,7 @@ export default function AdminPanel() {
               {ai?.last_run ? ` · naposledy ${when(ai.last_run)}` : ""}
             </p>
           </section>
+          <PhotoKeysSection act={act} busy={busy} />
           <AiRunsPanel act={act} busy={busy} keySet={!!ai?.key_set} />
         </>
       )}

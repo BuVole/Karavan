@@ -2,6 +2,7 @@ import { shareLink } from "../api";
 import { spotPath } from "../slug";
 import { spotSummary } from "../summary";
 import AerialView from "./AerialView";
+import { GooglePhotosButton, MapillarySection } from "./PhotoSources";
 import { localDetail } from "../offline";
 import { Truck, ArrowLeft, Heart, Share2, CalendarCheck, ChevronRight, Sparkles, Camera, Caravan, ExternalLink, Flag, LifeBuoy, Navigation, Star, TriangleAlert, Users, ChevronDown, MapPin, Ruler, Check } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -364,6 +365,8 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
       <NearbySection items={d.nearby} />
       {d.info?.photos?.length ? <OwnPhotosSection photos={d.info.photos} /> : null}
       <PhotosSection lat={d.lat} lon={d.lon} name={d.name} />
+      {!offline && <MapillarySection lat={d.lat} lon={d.lon} />}
+      {!offline && <GooglePhotosButton lat={d.lat} lon={d.lon} name={d.name} />}
 
       <section>
         <h3>Bezpečnost <span className="h-sub">12 měsíců</span></h3>

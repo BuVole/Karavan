@@ -247,6 +247,14 @@ export function adminDecide(kind: "operator" | "proposal" | "report" | "photo", 
 export function adminSetOpenAiKey(key: string) {
   return rpc<{ ok: boolean; key_hint: string }>("api_admin_set_openai_key", { p_key: key });
 }
+export function adminSetPublicKey(name: "google_maps_key" | "mapillary_token", value: string) {
+  return rpc<{ ok: boolean }>("api_admin_set_public_key", { p_name: name, p_value: value });
+}
+/** Veřejný klíč z konfigurace (Google Maps, Mapillary), nebo null. */
+export async function publicKey(name: "google_maps_key" | "mapillary_token"): Promise<string | null> {
+  const v = (await appConfig())[name];
+  return typeof v === "string" && v ? v : null;
+}
 export function adminAiSettings(enabled: boolean, dailyLimit: number) {
   return rpc<{ ok: boolean }>("api_admin_ai_settings", { p_enabled: enabled, p_daily_limit: dailyLimit });
 }

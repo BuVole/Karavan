@@ -870,3 +870,6 @@ textarea { resize: vertical; }
 .veh-box > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 12px; }
 .limits-box .limits-none { margin: 0; padding: 0 12px 10px; }
 .road-limits .veh-box-fit { color: var(--warn); }
+.gphotos { display: flex; flex-direction: column; gap: 8px; }
+.gphotos > .btn { align-self: flex-start; }
+.gplace gmp-place-details { width: 100%; max-width: 420px; color-scheme: light; }

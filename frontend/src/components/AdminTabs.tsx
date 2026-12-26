@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Check, ExternalLink, Play, Save, Search, X } from "lucide-react";
+import { Camera, Check, ExternalLink, KeyRound, Play, Save, Search, X } from "lucide-react";
 import {
+  supabase, adminSetPublicKey,
   adminAiLegality, adminAiLegalityDecide, adminAiRunNow, adminAiRuns, adminFindSpots, adminSpotGet, adminSpotSave,
   adminStats, adminUserSet, adminUsers, adminPhotos, adminDecide, signedPhotoUrls,
 } from "../api";
@@ -371,4 +372,35 @@ export function UsersTab({ act, busy }: { act: Act; busy: string | null }) {
       <p className="muted small">Zablokovaný uživatel nemůže psát recenze, hlásit ani přidávat místa. Jeho dřívější příspěvky zůstávají.</p>
     </section>
   );
+}
+
+/** Veřejné klíče pro fotky: Google Places UI Kit a Mapillary. */
+export function PhotoKeysSection({ act, busy }: { act: (k: string, fn: () => Promise<unknown>, msg: string) => void; busy: string | null }) {
+  const [g, setG] = useState("");
+  const [m, setM] = useState("");
+  const [cfg, setCfg] = useState<Record<string, unknown>>({});
+  useEffect(() => { rpcConfig().then(setCfg); }, [busy]);
+  const hint = (v: unknown) => (typeof v === "string" && v ? `uložený (…${v.slice(-4)})` : "chybí");
+  return (
+    <section>
+      <h3><Camera size={18} /> Fotky: Google a Mapillary</h3>
+      <p className="muted small">Oba klíče jsou veřejné klíče pro prohlížeč. Google klíč omezte v Google Cloud na web buvole.github.io a jen na Places UI Kit.</p>
+      <div className="op-row"><span>Google Maps (Places UI Kit)</span><b>{hint(cfg.google_maps_key)}</b></div>
+      <form className="admin-key" onSubmit={(e) => { e.preventDefault(); const v = g; setG(""); act("gkey", () => adminSetPublicKey("google_maps_key", v), "Klíč Google je uložený."); }}>
+        <input autoComplete="off" spellCheck={false} placeholder="AIza…" value={g} onChange={(e) => setG(e.target.value)} aria-label="Klíč Google Maps" />
+        <button className="btn primary" disabled={!g.trim() || busy === "gkey"}><KeyRound size={16} /> Uložit</button>
+      </form>
+      <div className="op-row"><span>Mapillary (klientský token)</span><b>{hint(cfg.mapillary_token)}</b></div>
+      <form className="admin-key" onSubmit={(e) => { e.preventDefault(); const v = m; setM(""); act("mkey", () => adminSetPublicKey("mapillary_token", v), "Token Mapillary je uložený."); }}>
+        <input autoComplete="off" spellCheck={false} placeholder="MLY|…" value={m} onChange={(e) => setM(e.target.value)} aria-label="Token Mapillary" />
+        <button className="btn primary" disabled={!m.trim() || busy === "mkey"}><KeyRound size={16} /> Uložit</button>
+      </form>
+    </section>
+  );
+}
+async function rpcConfig() {
+  // čerstvá konfigurace (appConfig si ji pamatuje na celé sezení)
+  if (!supabase) return {};
+  const { data } = await supabase.rpc("api_config");
+  return (data ?? {}) as Record<string, unknown>;
 }

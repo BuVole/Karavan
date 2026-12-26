@@ -128,7 +128,16 @@ const PHOTO_CAT: Record<string, string> = {
 };
 
 /** Fotky schválené od provozovatele (soukromé úložiště, podepsané odkazy na 1 h). */
-export function OwnPhotosSection({ photos }: { photos?: { path: string; category: string }[] }) {
+export function OwnPhotosSection(props: { photos?: { path: string; category: string; by?: string }[] }) {
+  const op = props.photos?.filter((p) => p.by !== "user") ?? [];
+  const us = props.photos?.filter((p) => p.by === "user") ?? [];
+  return <>
+    <OwnPhotosGroup photos={op} title="Fotky od provozovatele" />
+    <OwnPhotosGroup photos={us} title="Fotky od karavanistů" />
+  </>;
+}
+
+function OwnPhotosGroup({ photos, title }: { photos?: { path: string; category: string }[]; title: string }) {
   const [urls, setUrls] = useState<Record<string, string>>({});
   useEffect(() => {
     if (photos?.length) signedPhotoUrls(photos.map((p) => p.path)).then(setUrls, () => setUrls({}));
@@ -136,7 +145,7 @@ export function OwnPhotosSection({ photos }: { photos?: { path: string; category
   if (!photos?.length) return null;
   return (
     <section>
-      <h3><Camera size={18} /> Fotky z místa</h3>
+      <h3><Camera size={18} /> {title}</h3>
       <div className="photos">
         {photos.filter((p) => urls[p.path]).map((p) => (
           <a key={p.path} href={urls[p.path]} target="_blank" rel="noopener" className="photo">
@@ -192,6 +201,8 @@ export function PhotosSection({ lat, lon, name }: { lat: number; lon: number; na
               m, here, score: (named ? 0 : 1000) + m,
             };
           })
+          // jen fotky přímo z místa: okolní fotky ukazovaly hasičská auta, kostely a podobně
+          .filter((p) => p.here && (p.score < 1000 || p.m <= 150))
           .sort((a, b) => a.score - b.score)
           .slice(0, 6);
         setPhotos(out);
@@ -201,10 +212,9 @@ export function PhotosSection({ lat, lon, name }: { lat: number; lon: number; na
   }, [lat, lon, name]);
 
   if (!photos?.length) return null;
-  const fromCamp = photos.some((p) => p.here);
   return (
     <section>
-      <h3><Camera size={18} /> {fromCamp ? "Fotky z místa" : "Fotky z okolí"} <span className="h-sub">{fromCamp ? "Wikimedia Commons" : "do 1 km"}</span></h3>
+      <h3><Camera size={18} /> Fotky z místa <span className="h-sub">Wikimedia Commons</span></h3>
       <div className="photos">
         {photos.map((p) => (
           <a key={p.page} href={p.page} target="_blank" rel="noopener" className="photo" title={p.title}>
