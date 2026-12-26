@@ -118,10 +118,11 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
         )}
         {(() => {
           const sum = spotSummary(d);
-          return sum.length > 1 || d.info?.description ? (
+          return sum.length > 1 || d.info?.description || d.info?.note ? (
             <div className="summary">
               <p>{sum.join(" ")}</p>
               {d.info?.description && <p className="summary-desc">„{d.info.description}“ <small className="muted">– popis z OpenStreetMap</small></p>}
+              {d.info?.note && <p className="summary-desc">{d.info.note}{d.info.note_source && <small className="muted"> – {d.info.note_source}</small>}</p>}
               <small className="muted">Shrnuto z OpenStreetMap, registru ČSÚ a dalších zdrojů. Může být neúplné.</small>
             </div>
           ) : null;
