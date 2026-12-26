@@ -873,3 +873,5 @@ textarea { resize: vertical; }
 .gphotos { display: flex; flex-direction: column; gap: 8px; }
 .gphotos > .btn { align-self: flex-start; }
 .gplace gmp-place-details { width: 100%; max-width: 420px; color-scheme: light; }
+.street-body { padding-left: 12px; }
+.street-body .photos { margin-bottom: 6px; }

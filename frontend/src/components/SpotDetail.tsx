@@ -329,6 +329,7 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
             <p className="muted small">Podle OpenStreetMap, vzdušnou čarou. Omezení nemusí ležet přímo na vaší trase.</p>
           </details>
         )}
+        {!offline && <MapillarySection lat={d.lat} lon={d.lon} />}
         {!filters.vehicle && limits.some(([, v]) => v != null) && <p className="muted small"><button className="link" onClick={onVehicle}>Zadejte rozměry svého vozu</button> a appka je porovná s limity místa.</p>}
         {["campsite", "caravan_site", "aire", "private_host", "parking"].includes(d.spot_kind) && (
           <a className="link small op-link" href={`${location.pathname}?doplnit=${d.id}`} target="_blank" rel="noopener">
@@ -365,7 +366,6 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
       <NearbySection items={d.nearby} />
       {d.info?.photos?.length ? <OwnPhotosSection photos={d.info.photos} /> : null}
       <PhotosSection lat={d.lat} lon={d.lon} name={d.name} />
-      {!offline && <MapillarySection lat={d.lat} lon={d.lon} />}
       {!offline && <GooglePhotosButton lat={d.lat} lon={d.lon} name={d.name} />}
 
       <section>

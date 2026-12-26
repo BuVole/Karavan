@@ -1,4 +1,4 @@
-import { Camera, ExternalLink, Route } from "lucide-react";
+import { Camera, ChevronDown, ExternalLink, Route } from "lucide-react";
 import { createElement, useEffect, useRef, useState } from "react";
 import { publicKey } from "../api";
 
@@ -39,18 +39,28 @@ export function MapillarySection({ lat, lon }: { lat: number; lon: number }) {
   }, [lat, lon]);
   if (!items?.length) return null;
   return (
-    <section>
-      <h3><Route size={18} /> Příjezd z ulice <span className="h-sub">Mapillary</span></h3>
-      <div className="photos">
-        {items.map((x) => (
-          <a key={x.id} href={`https://www.mapillary.com/app/?pKey=${x.id}&focus=photo`} target="_blank" rel="noopener" className="photo">
-            <img src={x.thumb_1024_url} alt="Snímek z ulice" loading="lazy" />
-            <span className="photo-cap">{x.m} m · {x.creator?.username ?? "Mapillary"}{x.captured_at ? ` · ${new Date(x.captured_at).getFullYear()}` : ""}</span>
-          </a>
-        ))}
+    <details className="veh-box street-box">
+      <summary>
+        <span className="veh-box-ic"><Route size={16} /></span>
+        <span className="veh-box-txt">
+          <small>Příjezd z ulice · Mapillary</small>
+          <b>{items.length === 1 ? "1 snímek" : items.length < 5 ? `${items.length} snímky` : `${items.length} snímků`} do 150 m</b>
+          <small className="veh-box-fit">Jak široký je příjezd, mosty, značky</small>
+        </span>
+        <ChevronDown size={18} className="veh-box-chev" />
+      </summary>
+      <div className="veh-box-body street-body">
+        <div className="photos">
+          {items.map((x) => (
+            <a key={x.id} href={`https://www.mapillary.com/app/?pKey=${x.id}&focus=photo`} target="_blank" rel="noopener" className="photo">
+              <img src={x.thumb_1024_url} alt="Snímek z ulice" loading="lazy" />
+              <span className="photo-cap">{x.m} m · {x.creator?.username ?? "Mapillary"}{x.captured_at ? ` · ${new Date(x.captured_at).getFullYear()}` : ""}</span>
+            </a>
+          ))}
+        </div>
+        <small className="muted">Snímky z ulice od komunity Mapillary, licence CC BY-SA 4.0. Klepnutím otevřete prohlížení a můžete se projít po příjezdové cestě.</small>
       </div>
-      <p className="muted small src-note">Snímky z ulice od komunity Mapillary, licence CC BY-SA 4.0. Ukážou vjezd, příjezdovou cestu, mosty a značky. Klepnutím otevřete prohlížení.</p>
-    </section>
+    </details>
   );
 }
 
