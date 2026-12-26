@@ -176,3 +176,9 @@ První běh: 967 parkovišť archivováno, 19 duplicit sloučeno, zůstává 1 3
 - Přihlášený uživatel může v detailu místa přidat až 6 fotek (zmenšené v prohlížeči na 1600 px), s kategorií a popiskem. Limit 30 fotek za den na uživatele.
 - Fotky jdou do `inbox/` a zveřejní se až po schválení v administraci (Ke schválení → Fotky od lidí).
 - Přehled v administraci ukazuje stav importů (poslední úspěch, chyba, zpoždění).
+
+## 48. Doplňování údajů z webů kempů (26. 12. 2026)
+- Zdroj: jen vlastní weby provozovatelů (odkaz z OSM). Stahuje je databáze (`app.web_fetch`, StaniBot), text je v `app.web_snap`.
+- Údaje (obytné vozy, karavany, voda, elektřina) zapisujeme do vrstvy `ai.objects`, a to jen tam, kde zatím nic nebylo. Zdrojový odkaz je v `ai.runs.result`.
+- Park4night, Campercontact, Google Maps, Mapy.com ani Facebook nepoužíváme: jejich podmínky zakazují stahování a databáze jsou chráněné.
+- První dávka: 221 webů vyhodnoceno ručně, doplněno 125 údajů u 90 míst.
