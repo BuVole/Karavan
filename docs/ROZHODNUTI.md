@@ -208,3 +208,7 @@ První běh: 967 parkovišť archivováno, 19 duplicit sloučeno, zůstává 1 3
 ## 53. Zmínky ze sítí (26. 12. 2026)
 - Nový druh `user_mention`: parkoviště, o kterých někdo napsal, že se tam dá přespat, ale noc nepopsal. Z tabulky jde o „Pouhá zmínka“ a „Bez potvrzení“.
 - Na mapě má žlutou barvu a ikonu bubliny. V detailu je upozornění, ať má člověk náhradní plán. Nemá stránku pro vyhledávače.
+
+## 54. Služby z výlevky a vody uvnitř kempu (26. 12. 2026)
+- Když v kempu, který bere obytné vozy nebo karavany, leží samostatná výlevka nebo voda (do 200 m, podle `app.spot_context`), kemp dostane výlevka/voda = ano. Přepisuje se jen tam, kde údaj chyběl.
+- Běží každou noc ve 4:58 (`inherit-child-services`).
