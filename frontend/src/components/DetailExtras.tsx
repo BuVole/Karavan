@@ -14,8 +14,13 @@ function url(u: string) {
 const host = (u: string) => url(u).replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
 
 /** Kontakt, vybavení a kapacita z OSM + údaje z registru ČSÚ. */
-export function InfoSection({ info }: { info?: SpotInfo }) {
-  if (!info || Object.keys(info).length === 0) return null;
+export function InfoSection({ info, kind }: { info?: SpotInfo; kind?: string }) {
+  const tip = kind === "user_tip" || kind === "user_mention";
+  if (!info || Object.keys(info).length === 0) {
+    return tip ? (
+      <section><h3>Kontakt</h3><p className="muted small">Místo nemá provozovatele. Jde o tip od karavanistů, není koho kontaktovat.</p></section>
+    ) : null;
+  }
   const amen: string[] = [];
   const flag = (v: string | undefined, label: string) => v && YES.has(v.toLowerCase()) && amen.push(label);
   flag(info.swimming_pool, "bazén");
@@ -27,7 +32,7 @@ export function InfoSection({ info }: { info?: SpotInfo }) {
   const reservation = info.reservation && ({ yes: "možná", required: "nutná", recommended: "doporučená", no: "nelze" } as Record<string, string>)[info.reservation];
 
   const rows: [string, string][] = [];
-  if (info.year_round) rows.push(["Celoročně", info.year_round === "yes" ? "ano (od provozovatele)" : "ne (od provozovatele)"]);
+  if (info.year_round) rows.push(["Celoročně", info.year_round === "yes" ? "ano" : "ne"]);
   else if (info.csu_season) rows.push(["Provoz", info.csu_season]);
   if (info.csu_pitches) rows.push(["Míst pro karavany a stany", info.csu_pitches]);
   if (info.capacity_caravans) rows.push(["Míst pro karavany", info.capacity_caravans]);
@@ -37,9 +42,12 @@ export function InfoSection({ info }: { info?: SpotInfo }) {
   if (info.stars) rows.push(["Hvězdičky", "★".repeat(Math.min(5, Number(info.stars) || 0)) || info.stars]);
   if (info.operator) rows.push(["Provozovatel", info.operator]);
 
+  const hasContact = !!(info.website || info.phone || info.email);
+  if (!hasContact && !rows.length && !amen.length && !tip) return null;
   return (
     <section>
-      <h3>Kontakt a informace</h3>
+      <h3>{hasContact ? "Kontakt a informace" : "Informace"}</h3>
+      {!hasContact && tip && <p className="muted small">Místo nemá provozovatele. Jde o tip od karavanistů, není koho kontaktovat.</p>}
       {(info.website || info.phone || info.email) && (
         <div className="contact">
           {info.website && (
@@ -67,9 +75,11 @@ export function InfoSection({ info }: { info?: SpotInfo }) {
         </dl>
       )}
       {amen.length > 0 && <p className="small">Vybavení: {amen.join(", ")}</p>}
-      <p className="muted small src-note">
-        Zdroj: OpenStreetMap{info.csu_season || info.csu_pitches ? ", registr ubytovacích zařízení ČSÚ" : ""}.
-      </p>
+      {!tip && (hasContact || amen.length > 0 || info.csu_season || info.csu_pitches || info.capacity || info.operator) && (
+        <p className="muted small src-note">
+          Zdroj: OpenStreetMap{info.csu_season || info.csu_pitches ? ", registr ubytovacích zařízení ČSÚ" : ""}.
+        </p>
+      )}
     </section>
   );
 }

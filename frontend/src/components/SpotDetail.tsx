@@ -252,6 +252,9 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
 
       <section>
         <h3>Služby</h3>
+        {SERVICE_COLS.every(([k]) => d[k] === "unknown") ? (
+          <p className="muted small">Služby zatím neznáme. Pokud jste tu byli, doplňte je přes „Byl/a jsem tu“.</p>
+        ) : (
         <ul className="svc-grid">
           {SERVICE_COLS.map(([k, label]) => (
             <li key={k} className={`svc-tile svc-${d[k]}`} title={src(k) ? `Zdroj: ${src(k)}` : undefined}>
@@ -261,10 +264,11 @@ export default function SpotDetail({ id, filters, offline, reloadKey, onClose, o
             </li>
           ))}
         </ul>
+        )}
         {d.opening_hours && <p className="small">Otevírací doba: {d.opening_hours} {src("opening_hours") && <small className="src">· {src("opening_hours")}</small>}</p>}
       </section>
 
-      <InfoSection info={d.info} />
+      <InfoSection info={d.info} kind={d.spot_kind} />
       <NearbySection items={d.nearby} />
       {d.info?.photos?.length ? <OwnPhotosSection photos={d.info.photos} /> : null}
       <PhotosSection lat={d.lat} lon={d.lon} />
