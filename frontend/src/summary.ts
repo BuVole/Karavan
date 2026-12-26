@@ -8,7 +8,7 @@ const dist = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${cs(M
 
 const KIND_SENT: Record<string, string> = {
   campsite: "Kemp",
-  caravan_site: "Stání pro obytné vozy a karavany",
+  caravan_site: "Stání pro obytné vozy",
   aire: "Stání pro obytné vozy",
   parking: "Parkoviště, kde se dá zastavit s obytným vozem",
   private_host: "Soukromý hostitel, který nabízí místo pro obytný vůz",
