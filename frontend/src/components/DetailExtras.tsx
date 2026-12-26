@@ -150,7 +150,7 @@ export function OwnPhotosSection({ photos }: { photos?: { path: string; category
 }
 
 const CAMP_WORDS = /(kemp|camp|autokemp|autocamp|karavan|caravan|stellplatz|tábořišt|taborist)/i;
-const SKIP = /(hrbitov|hrob|nahrob|krypt|urn|cemetery|graveyard|grave|tomb|friedhof|grab|cmentarz|begraafplaats|smutecni|pohreb|kostnice)/i;
+const SKIP = /(hrbitov|\bhrob|nahrob|krypt|\burn[ay]?\b|cemetery|graveyard|\bgraves?\b|\btomb|friedhof|\bgrab\b|cmentarz|begraafplaats|smutecni|pohreb|kostnice)/i;
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 /** Fotky z Wikimedia Commons: přednostně ty přímo z kempu (do 300 m nebo s názvem kempu v popisu). */
