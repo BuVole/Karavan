@@ -182,3 +182,8 @@ První běh: 967 parkovišť archivováno, 19 duplicit sloučeno, zůstává 1 3
 - Údaje (obytné vozy, karavany, voda, elektřina) zapisujeme do vrstvy `ai.objects`, a to jen tam, kde zatím nic nebylo. Zdrojový odkaz je v `ai.runs.result`.
 - Park4night, Campercontact, Google Maps, Mapy.com ani Facebook nepoužíváme: jejich podmínky zakazují stahování a databáze jsou chráněné.
 - První dávka: 221 webů vyhodnoceno ručně, doplněno 125 údajů u 90 míst.
+
+## 49. Duplicity se stejným názvem dál od sebe (26. 12. 2026)
+- ČSÚ dává bod podle adresy provozovatele, OSM areál kempu. Bývají od sebe až 3 km, takže dřívější limit 250 m je nesloučil.
+- Nové pravidlo: stejný normalizovaný název do 3 km se sloučí. Obecné názvy (skautské tábořiště, Sektor…) se neslučují. Při vzdálenosti nad 250 m vyhrává záznam s OSM, protože má přesnější polohu.
+- Dvojice s odlišně napsaným názvem slučujeme po ruční kontrole (`app.merge_by_id8`).
